@@ -1,0 +1,51 @@
+{
+  "status": "created",
+  "fqn": "R2",
+  "logicalId": "R2",
+  "instanceId": "6c0f499c18b17bddd6e53c77f5f89568",
+  "resourceType": "Cloudflare.R2.Bucket",
+  "props": {
+    "name": "open-seo-r2-selfhost",
+    "lifecycleRules": [
+      {
+        "id": "dataforseo-cache-expiry",
+        "prefix": "dataforseo-cache/",
+        "deleteObjectsTransition": {
+          "condition": {
+            "type": "Age",
+            "maxAge": 604800
+          }
+        }
+      }
+    ]
+  },
+  "attr": {
+    "bucketName": "open-seo-r2-selfhost",
+    "storageClass": "Standard",
+    "jurisdiction": "default",
+    "location": "enam",
+    "accountId": "746424b0824acf068ebb001539d8ef65",
+    "domains": [],
+    "lifecycleRules": [
+      {
+        "id": "dataforseo-cache-expiry",
+        "enabled": true,
+        "prefix": "dataforseo-cache/",
+        "deleteObjectsTransition": {
+          "condition": {
+            "type": "Age",
+            "maxAge": 604800
+          }
+        }
+      }
+    ],
+    "cors": []
+  },
+  "bindings": [],
+  "providerVersion": 0,
+  "downstream": [
+    "open-seo-audit",
+    "open-seo"
+  ],
+  "removalPolicy": "destroy"
+}

@@ -1,0 +1,24 @@
+{
+  "status": "updated",
+  "fqn": "local-rank-workflow-selfhost",
+  "logicalId": "local-rank-workflow-selfhost",
+  "instanceId": "250742874390478ad5737a92dcb96c84",
+  "resourceType": "Cloudflare.Workflow",
+  "props": {
+    "className": "LocalRankWorkflow",
+    "scriptName": "open-seo-selfhost"
+  },
+  "attr": {
+    "workflowId": "63f31bda-ab82-42b5-b6f7-985e7ced63d9",
+    "workflowName": "local-rank-workflow-selfhost",
+    "className": "LocalRankWorkflow",
+    "scriptName": "open-seo-selfhost",
+    "accountId": "746424b0824acf068ebb001539d8ef65",
+    "schedules": []
+  },
+  "bindings": [],
+  "providerVersion": 0,
+  "downstream": [],
+  "removalPolicy": "destroy",
+  "providerMode": "live"
+}

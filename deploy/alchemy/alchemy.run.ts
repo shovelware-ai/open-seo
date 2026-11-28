@@ -497,10 +497,14 @@ export default Alchemy.Stack(
   "open-seo",
   {
     providers: Cloudflare.providers(),
-    // Durable state in the Cloudflare state store (an `alchemy-state-store`
-    // Worker on this account; one-time `pnpm alchemy cloudflare bootstrap`).
-    // CI fetches its auth token from the account Secrets Store each run.
-    state: Cloudflare.state(),
+    // Self-host (openseo.shovelware.ai) keeps its state as files committed in
+    // this repo (.alchemy/state/), not in the `alchemy-state-store` Worker:
+    // that Worker was public on workers.dev and is being retired (Rick, Buzz
+    // #infra 577a71a9, 2026-11-28). The state holds no secrets (the deploy
+    // keeps Worker secrets, KEEP_WORKER_SECRETS=1); check that before you
+    // commit it. Commit .alchemy/state after every deploy. Upstream's
+    // hosted-prod sets ALCHEMY_STATE=cloudflare to use the Worker store.
+    state: process.env.ALCHEMY_STATE === "cloudflare" ? Cloudflare.state() : Alchemy.localState(),
   },
   Effect.gen(function* () {
     const stage = yield* Alchemy.Stage;

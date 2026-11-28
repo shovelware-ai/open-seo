@@ -1,0 +1,24 @@
+{
+  "status": "updated",
+  "fqn": "rank-check-workflow-selfhost",
+  "logicalId": "rank-check-workflow-selfhost",
+  "instanceId": "28fe0783b6829128d2d6c7a329e64246",
+  "resourceType": "Cloudflare.Workflow",
+  "props": {
+    "className": "RankCheckWorkflow",
+    "scriptName": "open-seo-selfhost"
+  },
+  "attr": {
+    "workflowId": "372f1626-fec2-4171-85fa-e3e3409d8cdf",
+    "workflowName": "rank-check-workflow-selfhost",
+    "className": "RankCheckWorkflow",
+    "scriptName": "open-seo-selfhost",
+    "accountId": "746424b0824acf068ebb001539d8ef65",
+    "schedules": []
+  },
+  "bindings": [],
+  "providerVersion": 0,
+  "downstream": [],
+  "removalPolicy": "destroy",
+  "providerMode": "live"
+}

@@ -1,0 +1,22 @@
+{
+  "status": "created",
+  "fqn": "OAUTH_KV",
+  "logicalId": "OAUTH_KV",
+  "instanceId": "441133a02074c0e37de0c9d162e9a31f",
+  "resourceType": "Cloudflare.KV.Namespace",
+  "props": {
+    "title": "open-seo-oauth-kv-selfhost"
+  },
+  "attr": {
+    "title": "open-seo-oauth-kv-selfhost",
+    "namespaceId": "dd47a8abdf884b34ab95eea405ce87cc",
+    "supportsUrlEncoding": true,
+    "accountId": "746424b0824acf068ebb001539d8ef65"
+  },
+  "bindings": [],
+  "providerVersion": 0,
+  "downstream": [
+    "open-seo"
+  ],
+  "removalPolicy": "destroy"
+}

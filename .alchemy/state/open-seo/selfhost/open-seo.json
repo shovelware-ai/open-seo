@@ -1,0 +1,723 @@
+{
+  "status": "updated",
+  "fqn": "open-seo",
+  "logicalId": "open-seo",
+  "instanceId": "054374b38bc2deaf2089c2f7cf5079ce",
+  "resourceType": "Cloudflare.Worker",
+  "props": {
+    "name": "open-seo-selfhost",
+    "domain": "openseo.shovelware.ai",
+    "main": "./dist/server/index.js",
+    "bundle": false,
+    "assets": {
+      "directory": "./dist/client"
+    },
+    "compatibility": {
+      "date": "2025-09-02",
+      "flags": [
+        "nodejs_compat",
+        "global_fetch_strictly_public"
+      ]
+    },
+    "limits": {
+      "cpuMs": 300000,
+      "subrequests": 1000000
+    },
+    "observability": {
+      "enabled": true,
+      "traces": {
+        "enabled": true
+      }
+    },
+    "placement": {
+      "mode": "smart"
+    },
+    "crons": [
+      "*/5 * * * *",
+      "17 3 * * *"
+    ],
+    "keepBindings": [
+      "secret_text"
+    ],
+    "env": {
+      "BYPASS_EMAIL_VERIFICATION": "",
+      "GOOGLE_CLIENT_ID": "670091443806-p4d3cosevlvurf0l9bpklkab0fctoogr.apps.googleusercontent.com",
+      "OPENAI_SIWC_CLIENT_ID": "",
+      "OPENROUTER_BASE_URL": "",
+      "OPENROUTER_MODEL": "",
+      "META_PIXEL_ID": "",
+      "LOOPS_TRANSACTIONAL_VERIFY_EMAIL_ID": "",
+      "LOOPS_TRANSACTIONAL_RESET_PASSWORD_ID": "",
+      "LOOPS_TRANSACTIONAL_INVITATION_ID": "",
+      "LOOPS_PRODUCT_UPDATES_LIST_ID": "",
+      "LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID": "",
+      "POSTHOG_PUBLIC_KEY": "",
+      "POSTHOG_HOST": "",
+      "POSTHOG_PROJECT_ID": "",
+      "TURNSTILE_SITE_KEY": "",
+      "TRUSTPILOT_BUSINESS_UNIT_ID": "",
+      "TRUSTPILOT_BUSINESS_USER_ID": "",
+      "TRUSTPILOT_TEMPLATE_ID": "",
+      "OPENSEO_TELEMETRY_DISABLED": "1",
+      "AUTH_MODE": "cloudflare_access",
+      "DATABASE_PROVIDER": "d1",
+      "BETTER_AUTH_URL": "https://openseo.shovelware.ai",
+      "AUDIT_BROWSER_RENDERING": "true",
+      "TEAM_DOMAIN": "https://long-silence-e64f.cloudflareaccess.com",
+      "POLICY_AUD": "190e8f7e3ba5086468a83f16de809a6c05fdffeff2581fe2aea565c0d8c89895",
+      "AUDIT_ENGINE": {
+        "workerId": "64f361bc7a474f58ad20a4b419b60346",
+        "workerName": "open-seo-selfhost-audit",
+        "logpush": false,
+        "urls": [],
+        "tags": [
+          "alchemy:stack:open-seo",
+          "alchemy:stage:selfhost",
+          "alchemy:id:open-seo-audit",
+          "alchemy:dos:AUDIT_SCRATCHPAD=AuditScratchpad"
+        ],
+        "durableObjectNamespaces": {
+          "AuditScratchpad": "a1ab5709c4fd4ab1bcff24fd0d014c51"
+        },
+        "accountId": "746424b0824acf068ebb001539d8ef65",
+        "routes": [],
+        "crons": [],
+        "tailConsumers": [],
+        "versionId": "0eb65050-0d81-44ee-b99e-148ef8a6b9a1",
+        "deploymentId": "c2111f0b-1084-44a2-ab3d-abbda0716930",
+        "secretNames": [],
+        "hash": {
+          "bundle": "7485bf1a61496b4fc9aad3782fbe9afb0cba650613d7ce4d08ca2f9ce791cb36",
+          "metadata": "cb352ada0d28622267fc4daec75f7afd635d5c99208e942ee0d4b89d5f3a94d5"
+        }
+      },
+      "MCP_RATE_LIMIT": {
+        "kind": "Cloudflare.RateLimit",
+        "name": "MCP_RATE_LIMIT",
+        "namespaceId": "1001",
+        "simple": {
+          "limit": 5000,
+          "period": 60
+        }
+      },
+      "AUTH_RATE_LIMIT": {
+        "kind": "Cloudflare.RateLimit",
+        "name": "AUTH_RATE_LIMIT",
+        "namespaceId": "1002",
+        "simple": {
+          "limit": 20,
+          "period": 60
+        }
+      },
+      "SAVE_KEYWORDS_RATE_LIMIT": {
+        "kind": "Cloudflare.RateLimit",
+        "name": "SAVE_KEYWORDS_RATE_LIMIT",
+        "namespaceId": "1003",
+        "simple": {
+          "limit": 60,
+          "period": 60
+        }
+      },
+      "CSP_REPORT_RATE_LIMIT": {
+        "kind": "Cloudflare.RateLimit",
+        "name": "CSP_REPORT_RATE_LIMIT",
+        "namespaceId": "1004",
+        "simple": {
+          "limit": 30,
+          "period": 60
+        }
+      },
+      "EMBED_RATE_LIMIT": {
+        "kind": "Cloudflare.RateLimit",
+        "name": "EMBED_RATE_LIMIT",
+        "namespaceId": "1005",
+        "simple": {
+          "limit": 60,
+          "period": 60
+        }
+      },
+      "SAM_CHAT": {
+        "kind": "Cloudflare.DurableObject",
+        "name": "SAM_CHAT",
+        "className": "SamChatAgent"
+      },
+      "SITE_AUDIT_WORKFLOW": {
+        "kind": "Cloudflare.Workflow",
+        "name": "site-audit-workflow-selfhost",
+        "workflowName": "site-audit-workflow-selfhost",
+        "className": "SiteAuditWorkflow",
+        "scriptName": "open-seo-selfhost-audit"
+      },
+      "RANK_CHECK_WORKFLOW": {
+        "kind": "Cloudflare.Workflow",
+        "name": "rank-check-workflow-selfhost",
+        "className": "RankCheckWorkflow"
+      },
+      "AI_VISIBILITY_WORKFLOW": {
+        "kind": "Cloudflare.Workflow",
+        "name": "ai-visibility-workflow-selfhost",
+        "className": "AiVisibilityWorkflow"
+      },
+      "LOCAL_RANK_WORKFLOW": {
+        "kind": "Cloudflare.Workflow",
+        "name": "local-rank-workflow-selfhost",
+        "className": "LocalRankWorkflow"
+      }
+    },
+    "isExternal": true
+  },
+  "attr": {
+    "workerId": "94e3d57133624e9cb6b587861b363a2c",
+    "workerName": "open-seo-selfhost",
+    "logpush": false,
+    "url": "https://openseo.shovelware.ai",
+    "urls": [
+      "https://openseo.shovelware.ai",
+      "https://open-seo-selfhost.rickbushell.workers.dev"
+    ],
+    "domain": {
+      "name": "openseo.shovelware.ai",
+      "aliases": [],
+      "redirects": []
+    },
+    "tags": [
+      "alchemy:stack:open-seo",
+      "alchemy:stage:selfhost",
+      "alchemy:id:open-seo",
+      "alchemy:dos:SAM_CHAT=SamChatAgent"
+    ],
+    "durableObjectNamespaces": {
+      "SamChatAgent": "11208020db274a22b318d7b21a6b5702"
+    },
+    "accountId": "746424b0824acf068ebb001539d8ef65",
+    "routes": [],
+    "crons": [
+      "17 3 * * *",
+      "*/5 * * * *"
+    ],
+    "tailConsumers": [],
+    "versionId": "7caabfbb-f5d7-4829-815f-310b00957f19",
+    "deploymentId": "ce8329d1-b5cb-4c09-bf1e-fa5f3b168995",
+    "secretNames": [],
+    "hash": {
+      "assets": "4b242246105b91596a9224421f63cc536bf4807e2cd3d5e31fa98c125165ba2f",
+      "bundle": "271c3930b55fdb44ffd11002949e088d459cea18307c0ca58c14be6d9ab4bdc9",
+      "metadata": "72fef5656970ca5715f28e39be3189be9747ac5a082e2b327155cb9b68986b60"
+    }
+  },
+  "providerVersion": 0,
+  "bindings": [
+    {
+      "sid": "AI_VISIBILITY_WORKFLOW",
+      "data": {
+        "bindings": [
+          {
+            "type": "workflow",
+            "name": "AI_VISIBILITY_WORKFLOW",
+            "workflowName": "ai-visibility-workflow-selfhost",
+            "className": "AiVisibilityWorkflow"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "AUDIT_BROWSER_RENDERING",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "AUDIT_BROWSER_RENDERING",
+            "text": "true"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "AUDIT_ENGINE",
+      "data": {
+        "bindings": [
+          {
+            "type": "service",
+            "name": "AUDIT_ENGINE",
+            "service": "open-seo-selfhost-audit"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "AUTH_MODE",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "AUTH_MODE",
+            "text": "cloudflare_access"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "AUTH_RATE_LIMIT",
+      "data": {
+        "bindings": [
+          {
+            "type": "ratelimit",
+            "name": "AUTH_RATE_LIMIT",
+            "namespaceId": "1002",
+            "simple": {
+              "limit": 20,
+              "period": 60
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sid": "BETTER_AUTH_URL",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "BETTER_AUTH_URL",
+            "text": "https://openseo.shovelware.ai"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "BYPASS_EMAIL_VERIFICATION",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "BYPASS_EMAIL_VERIFICATION",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "CSP_REPORT_RATE_LIMIT",
+      "data": {
+        "bindings": [
+          {
+            "type": "ratelimit",
+            "name": "CSP_REPORT_RATE_LIMIT",
+            "namespaceId": "1004",
+            "simple": {
+              "limit": 30,
+              "period": 60
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sid": "DATABASE_PROVIDER",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "DATABASE_PROVIDER",
+            "text": "d1"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "DB",
+      "data": {
+        "bindings": [
+          {
+            "type": "d1",
+            "databaseId": "d4a1fc55-5bc4-41ae-8182-5e68df4d0ebb",
+            "name": "DB"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "EMBED_RATE_LIMIT",
+      "data": {
+        "bindings": [
+          {
+            "type": "ratelimit",
+            "name": "EMBED_RATE_LIMIT",
+            "namespaceId": "1005",
+            "simple": {
+              "limit": 60,
+              "period": 60
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sid": "GOOGLE_CLIENT_ID",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "GOOGLE_CLIENT_ID",
+            "text": "670091443806-p4d3cosevlvurf0l9bpklkab0fctoogr.apps.googleusercontent.com"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "KV",
+      "data": {
+        "bindings": [
+          {
+            "type": "kv_namespace",
+            "name": "KV",
+            "namespaceId": "4b53c454fb434eb4812879298bf0c551"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "LOCAL_RANK_WORKFLOW",
+      "data": {
+        "bindings": [
+          {
+            "type": "workflow",
+            "name": "LOCAL_RANK_WORKFLOW",
+            "workflowName": "local-rank-workflow-selfhost",
+            "className": "LocalRankWorkflow"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "LOOPS_PRODUCT_UPDATES_LIST_ID",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "LOOPS_PRODUCT_UPDATES_LIST_ID",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "LOOPS_TRANSACTIONAL_INVITATION_ID",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "LOOPS_TRANSACTIONAL_INVITATION_ID",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "LOOPS_TRANSACTIONAL_RESET_PASSWORD_ID",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "LOOPS_TRANSACTIONAL_RESET_PASSWORD_ID",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "LOOPS_TRANSACTIONAL_VERIFY_EMAIL_ID",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "LOOPS_TRANSACTIONAL_VERIFY_EMAIL_ID",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "MCP_RATE_LIMIT",
+      "data": {
+        "bindings": [
+          {
+            "type": "ratelimit",
+            "name": "MCP_RATE_LIMIT",
+            "namespaceId": "1001",
+            "simple": {
+              "limit": 5000,
+              "period": 60
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sid": "META_PIXEL_ID",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "META_PIXEL_ID",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "OAUTH_KV",
+      "data": {
+        "bindings": [
+          {
+            "type": "kv_namespace",
+            "name": "OAUTH_KV",
+            "namespaceId": "dd47a8abdf884b34ab95eea405ce87cc"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "OPENAI_SIWC_CLIENT_ID",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "OPENAI_SIWC_CLIENT_ID",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "OPENROUTER_BASE_URL",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "OPENROUTER_BASE_URL",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "OPENROUTER_MODEL",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "OPENROUTER_MODEL",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "OPENSEO_TELEMETRY_DISABLED",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "OPENSEO_TELEMETRY_DISABLED",
+            "text": "1"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "POLICY_AUD",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "POLICY_AUD",
+            "text": "190e8f7e3ba5086468a83f16de809a6c05fdffeff2581fe2aea565c0d8c89895"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "POSTHOG_HOST",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "POSTHOG_HOST",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "POSTHOG_PROJECT_ID",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "POSTHOG_PROJECT_ID",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "POSTHOG_PUBLIC_KEY",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "POSTHOG_PUBLIC_KEY",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "R2",
+      "data": {
+        "bindings": [
+          {
+            "type": "r2_bucket",
+            "name": "R2",
+            "bucketName": "open-seo-r2-selfhost"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "RANK_CHECK_WORKFLOW",
+      "data": {
+        "bindings": [
+          {
+            "type": "workflow",
+            "name": "RANK_CHECK_WORKFLOW",
+            "workflowName": "rank-check-workflow-selfhost",
+            "className": "RankCheckWorkflow"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "SAM_CHAT",
+      "data": {
+        "bindings": [
+          {
+            "type": "durable_object_namespace",
+            "name": "SAM_CHAT",
+            "className": "SamChatAgent"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "SAVE_KEYWORDS_RATE_LIMIT",
+      "data": {
+        "bindings": [
+          {
+            "type": "ratelimit",
+            "name": "SAVE_KEYWORDS_RATE_LIMIT",
+            "namespaceId": "1003",
+            "simple": {
+              "limit": 60,
+              "period": 60
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sid": "SITE_AUDIT_WORKFLOW",
+      "data": {
+        "bindings": [
+          {
+            "type": "workflow",
+            "name": "SITE_AUDIT_WORKFLOW",
+            "workflowName": "site-audit-workflow-selfhost",
+            "className": "SiteAuditWorkflow",
+            "scriptName": "open-seo-selfhost-audit"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "TEAM_DOMAIN",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "TEAM_DOMAIN",
+            "text": "https://long-silence-e64f.cloudflareaccess.com"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "TRUSTPILOT_BUSINESS_UNIT_ID",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "TRUSTPILOT_BUSINESS_UNIT_ID",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "TRUSTPILOT_BUSINESS_USER_ID",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "TRUSTPILOT_BUSINESS_USER_ID",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "TRUSTPILOT_TEMPLATE_ID",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "TRUSTPILOT_TEMPLATE_ID",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "TURNSTILE_SITE_KEY",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "TURNSTILE_SITE_KEY",
+            "text": ""
+          }
+        ]
+      }
+    }
+  ],
+  "downstream": [
+    "rank-check-workflow-selfhost",
+    "ai-visibility-workflow-selfhost",
+    "local-rank-workflow-selfhost"
+  ],
+  "removalPolicy": "destroy",
+  "providerMode": "live"
+}

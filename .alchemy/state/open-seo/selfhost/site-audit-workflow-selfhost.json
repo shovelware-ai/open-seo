@@ -1,0 +1,24 @@
+{
+  "status": "updated",
+  "fqn": "site-audit-workflow-selfhost",
+  "logicalId": "site-audit-workflow-selfhost",
+  "instanceId": "f884faeec320ce39f984e3f33f547a87",
+  "resourceType": "Cloudflare.Workflow",
+  "props": {
+    "className": "SiteAuditWorkflow",
+    "scriptName": "open-seo-selfhost-audit"
+  },
+  "attr": {
+    "workflowId": "60f04b68-0188-485f-892f-0fb1dab530b9",
+    "workflowName": "site-audit-workflow-selfhost",
+    "className": "SiteAuditWorkflow",
+    "scriptName": "open-seo-selfhost-audit",
+    "accountId": "746424b0824acf068ebb001539d8ef65",
+    "schedules": []
+  },
+  "bindings": [],
+  "providerVersion": 0,
+  "downstream": [],
+  "removalPolicy": "destroy",
+  "providerMode": "live"
+}

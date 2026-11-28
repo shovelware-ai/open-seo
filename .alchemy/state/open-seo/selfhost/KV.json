@@ -1,0 +1,23 @@
+{
+  "status": "created",
+  "fqn": "KV",
+  "logicalId": "KV",
+  "instanceId": "c20cbd568faebe3baef5001e4c331bd5",
+  "resourceType": "Cloudflare.KV.Namespace",
+  "props": {
+    "title": "open-seo-kv-selfhost"
+  },
+  "attr": {
+    "title": "open-seo-kv-selfhost",
+    "namespaceId": "4b53c454fb434eb4812879298bf0c551",
+    "supportsUrlEncoding": true,
+    "accountId": "746424b0824acf068ebb001539d8ef65"
+  },
+  "bindings": [],
+  "providerVersion": 0,
+  "downstream": [
+    "open-seo-audit",
+    "open-seo"
+  ],
+  "removalPolicy": "destroy"
+}
