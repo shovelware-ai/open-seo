@@ -1,0 +1,37 @@
+{
+  "status": "created",
+  "fqn": "SelfHostAllowUsers",
+  "logicalId": "SelfHostAllowUsers",
+  "instanceId": "deb23bf2eb08b739b484575b46e4702c",
+  "resourceType": "Cloudflare.Access.Policy",
+  "props": {
+    "name": "open-seo selfhost self-host users",
+    "decision": "allow",
+    "include": [
+      {
+        "email": {
+          "email": "rick@shovelware.ai"
+        }
+      },
+      {
+        "email": {
+          "email": "rickbushell@gmail.com"
+        }
+      }
+    ]
+  },
+  "attr": {
+    "policyId": "b919d269-7f85-4416-82ff-404253de9373",
+    "name": "open-seo selfhost self-host users",
+    "decision": "allow",
+    "accountId": "746424b0824acf068ebb001539d8ef65",
+    "createdAt": "2026-09-05T16:30:57Z",
+    "updatedAt": "2026-09-05T16:30:57Z"
+  },
+  "bindings": [],
+  "providerVersion": 0,
+  "downstream": [
+    "SelfHostAccess"
+  ],
+  "removalPolicy": "destroy"
+}

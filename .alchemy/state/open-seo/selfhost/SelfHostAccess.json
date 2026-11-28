@@ -1,0 +1,57 @@
+{
+  "status": "updated",
+  "fqn": "SelfHostAccess",
+  "logicalId": "SelfHostAccess",
+  "instanceId": "476b1ba6806c401c11777fcf791c7e3e",
+  "resourceType": "Cloudflare.Access.Application",
+  "props": {
+    "type": "self_hosted",
+    "name": "open-seo selfhost",
+    "domain": "open-seo-selfhost.rickbushell.workers.dev",
+    "destinations": [
+      {
+        "type": "public",
+        "uri": "open-seo-selfhost.rickbushell.workers.dev"
+      },
+      {
+        "type": "public",
+        "uri": "openseo.shovelware.ai"
+      }
+    ],
+    "policies": [
+      "b919d269-7f85-4416-82ff-404253de9373"
+    ],
+    "oauthConfiguration": {
+      "enabled": true,
+      "dynamicClientRegistration": {
+        "enabled": true,
+        "allowAnyOnLocalhost": true,
+        "allowAnyOnLoopback": true
+      }
+    }
+  },
+  "attr": {
+    "applicationId": "009119b5-7911-4807-9042-85f98d5e118d",
+    "aud": "190e8f7e3ba5086468a83f16de809a6c05fdffeff2581fe2aea565c0d8c89895",
+    "domain": "open-seo-selfhost.rickbushell.workers.dev",
+    "destinations": [
+      {
+        "type": "public",
+        "uri": "open-seo-selfhost.rickbushell.workers.dev"
+      },
+      {
+        "type": "public",
+        "uri": "openseo.shovelware.ai"
+      }
+    ],
+    "type": "self_hosted",
+    "name": "open-seo selfhost",
+    "accountId": "746424b0824acf068ebb001539d8ef65"
+  },
+  "bindings": [],
+  "providerVersion": 0,
+  "downstream": [
+    "open-seo"
+  ],
+  "removalPolicy": "destroy"
+}

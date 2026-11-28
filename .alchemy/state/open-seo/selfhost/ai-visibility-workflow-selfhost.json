@@ -1,0 +1,24 @@
+{
+  "status": "updated",
+  "fqn": "ai-visibility-workflow-selfhost",
+  "logicalId": "ai-visibility-workflow-selfhost",
+  "instanceId": "b4985e569832d18cac9883cd59a330df",
+  "resourceType": "Cloudflare.Workflow",
+  "props": {
+    "className": "AiVisibilityWorkflow",
+    "scriptName": "open-seo-selfhost"
+  },
+  "attr": {
+    "workflowId": "4123b039-208f-4112-9703-dd9f5c503ab4",
+    "workflowName": "ai-visibility-workflow-selfhost",
+    "className": "AiVisibilityWorkflow",
+    "scriptName": "open-seo-selfhost",
+    "accountId": "746424b0824acf068ebb001539d8ef65",
+    "schedules": []
+  },
+  "bindings": [],
+  "providerVersion": 0,
+  "downstream": [],
+  "removalPolicy": "destroy",
+  "providerMode": "live"
+}

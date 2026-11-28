@@ -1,0 +1,209 @@
+{
+  "status": "updated",
+  "fqn": "open-seo-audit",
+  "logicalId": "open-seo-audit",
+  "instanceId": "0bafc48ceffaac270b3751f67403b903",
+  "resourceType": "Cloudflare.Worker",
+  "props": {
+    "name": "open-seo-selfhost-audit",
+    "main": "./dist/open_seo_audit/index.js",
+    "bundle": false,
+    "workersDev": false,
+    "compatibility": {
+      "date": "2025-09-02",
+      "flags": [
+        "nodejs_compat",
+        "global_fetch_strictly_public"
+      ]
+    },
+    "limits": {
+      "cpuMs": 300000,
+      "subrequests": 1000000
+    },
+    "observability": {
+      "enabled": true,
+      "traces": {
+        "enabled": true
+      }
+    },
+    "keepBindings": [
+      "secret_text"
+    ],
+    "env": {
+      "BROWSER": {
+        "kind": "Cloudflare.Browser",
+        "name": "BROWSER"
+      },
+      "POSTHOG_PUBLIC_KEY": "",
+      "POSTHOG_HOST": "",
+      "AUTH_MODE": "cloudflare_access",
+      "DATABASE_PROVIDER": "d1",
+      "AUDIT_SCRATCHPAD": {
+        "kind": "Cloudflare.DurableObject",
+        "name": "AUDIT_SCRATCHPAD",
+        "className": "AuditScratchpad"
+      },
+      "SITE_AUDIT_WORKFLOW": {
+        "kind": "Cloudflare.Workflow",
+        "name": "site-audit-workflow-selfhost",
+        "className": "SiteAuditWorkflow"
+      }
+    },
+    "isExternal": true
+  },
+  "attr": {
+    "workerId": "64f361bc7a474f58ad20a4b419b60346",
+    "workerName": "open-seo-selfhost-audit",
+    "logpush": false,
+    "urls": [],
+    "tags": [
+      "alchemy:stack:open-seo",
+      "alchemy:stage:selfhost",
+      "alchemy:id:open-seo-audit",
+      "alchemy:dos:AUDIT_SCRATCHPAD=AuditScratchpad"
+    ],
+    "durableObjectNamespaces": {
+      "AuditScratchpad": "a1ab5709c4fd4ab1bcff24fd0d014c51"
+    },
+    "accountId": "746424b0824acf068ebb001539d8ef65",
+    "routes": [],
+    "crons": [],
+    "tailConsumers": [],
+    "versionId": "0eb65050-0d81-44ee-b99e-148ef8a6b9a1",
+    "deploymentId": "c2111f0b-1084-44a2-ab3d-abbda0716930",
+    "secretNames": [],
+    "hash": {
+      "bundle": "7485bf1a61496b4fc9aad3782fbe9afb0cba650613d7ce4d08ca2f9ce791cb36",
+      "metadata": "cb352ada0d28622267fc4daec75f7afd635d5c99208e942ee0d4b89d5f3a94d5"
+    }
+  },
+  "bindings": [
+    {
+      "sid": "AUDIT_SCRATCHPAD",
+      "data": {
+        "bindings": [
+          {
+            "type": "durable_object_namespace",
+            "name": "AUDIT_SCRATCHPAD",
+            "className": "AuditScratchpad"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "AUTH_MODE",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "AUTH_MODE",
+            "text": "cloudflare_access"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "BROWSER",
+      "data": {
+        "bindings": [
+          {
+            "type": "browser",
+            "name": "BROWSER"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "DATABASE_PROVIDER",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "DATABASE_PROVIDER",
+            "text": "d1"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "DB",
+      "data": {
+        "bindings": [
+          {
+            "type": "d1",
+            "databaseId": "d4a1fc55-5bc4-41ae-8182-5e68df4d0ebb",
+            "name": "DB"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "KV",
+      "data": {
+        "bindings": [
+          {
+            "type": "kv_namespace",
+            "name": "KV",
+            "namespaceId": "4b53c454fb434eb4812879298bf0c551"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "POSTHOG_HOST",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "POSTHOG_HOST",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "POSTHOG_PUBLIC_KEY",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "POSTHOG_PUBLIC_KEY",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "sid": "R2",
+      "data": {
+        "bindings": [
+          {
+            "type": "r2_bucket",
+            "name": "R2",
+            "bucketName": "open-seo-r2-selfhost"
+          }
+        ]
+      }
+    },
+    {
+      "sid": "SITE_AUDIT_WORKFLOW",
+      "data": {
+        "bindings": [
+          {
+            "type": "workflow",
+            "name": "SITE_AUDIT_WORKFLOW",
+            "workflowName": "site-audit-workflow-selfhost",
+            "className": "SiteAuditWorkflow"
+          }
+        ]
+      }
+    }
+  ],
+  "providerVersion": 0,
+  "downstream": [
+    "site-audit-workflow-selfhost",
+    "open-seo"
+  ],
+  "removalPolicy": "destroy",
+  "providerMode": "live"
+}

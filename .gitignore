@@ -42,7 +42,9 @@ dist/
 !.claude/CLAUDE.md
 
 # Alchemy local state + bundle artifacts (SaaS deploys)
-.alchemy/
+.alchemy/*
+# Self-host deploy state is committed (no secrets; see deploy/alchemy/alchemy.run.ts).
+!.alchemy/state/
 
 # built by `pnpm build:report-widgets` (predev/build)
 /src/public/report-widgets/
