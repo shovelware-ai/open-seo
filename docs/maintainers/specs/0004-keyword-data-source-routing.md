@@ -74,8 +74,8 @@ There is no user-facing provider choice.
    language, because Google Ads fails a task with a language it does not
    know and returns the same volumes with no language as with English.
 6. **The picker offers every country in both the Google Ads and SERP country
-   lists**, plus Hong Kong, Macao, Palestine, and Taiwan, which DataForSEO
-   lists as regions. China is left out because Google search does not
+   lists**, plus Hong Kong, Macao, Palestine, Puerto Rico, and Taiwan, which
+   DataForSEO lists as regions. China is left out because Google search does not
    meaningfully operate there. Territories with no permanent population
    (Antarctica, Heard Island and McDonald Islands, South Georgia, the French
    Southern and Antarctic Lands, the United States Minor Outlying Islands)
