@@ -662,6 +662,11 @@ export default Alchemy.Stack(
 
     const app = yield* Cloudflare.Worker("open-seo", {
       name: workerName(stage),
+      // Keep the stable workers.dev URL (self-host's Access app guards it) but
+      // turn off per-version preview URLs: `<ver>-<name>.<sub>.workers.dev`
+      // is a separate hostname the Access app does not cover, so with the
+      // default (previews on) every deploy left the app public there.
+      workersDev: { enabled: true, previewsEnabled: false },
       // Prod serves the real domains; the zone is inferred from the hostname.
       domain: prod
         ? { name: "app.openseo.so", aliases: ["www.app.openseo.so"] }
