@@ -6,6 +6,7 @@
   "resourceType": "Cloudflare.Worker",
   "props": {
     "name": "open-seo-selfhost",
+    "workersDev": false,
     "domain": "openseo.shovelware.ai",
     "main": "./dist/server/index.js",
     "bundle": false,
@@ -172,8 +173,7 @@
     "logpush": false,
     "url": "https://openseo.shovelware.ai",
     "urls": [
-      "https://openseo.shovelware.ai",
-      "https://open-seo-selfhost.rickbushell.workers.dev"
+      "https://openseo.shovelware.ai"
     ],
     "domain": {
       "name": "openseo.shovelware.ai",
@@ -196,16 +196,15 @@
       "*/5 * * * *"
     ],
     "tailConsumers": [],
-    "versionId": "6145b277-e520-4c90-9c37-ae601b4b2ff7",
-    "deploymentId": "20a846ec-06db-416f-b61f-b5499bdf3b42",
+    "versionId": "765aa88e-6585-4bfd-b9cc-3c09dc2b2ecf",
+    "deploymentId": "8b0a4404-db62-4ed5-943f-f3ef4663ead3",
     "secretNames": [],
     "hash": {
       "assets": "308343b9afa93af3848d0be9389cb60a36783d63b6d069584601f9937684dc63",
       "bundle": "6834d72fe8bb74300d848944e7d8bfd0f3ac58468ae003e535d413b167d5208a",
-      "metadata": "72fef5656970ca5715f28e39be3189be9747ac5a082e2b327155cb9b68986b60"
+      "metadata": "d7b8a5a3177e39705e40efdb62a01ec70cdfc1d0934c7c636bafe3b64c6b3a5c"
     }
   },
-  "providerVersion": 0,
   "bindings": [
     {
       "sid": "AI_VISIBILITY_WORKFLOW",
@@ -713,6 +712,7 @@
       }
     }
   ],
+  "providerVersion": 0,
   "downstream": [
     "rank-check-workflow-selfhost",
     "ai-visibility-workflow-selfhost",
