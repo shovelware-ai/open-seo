@@ -80,8 +80,8 @@ export const emailAccessGate = (options: {
       type: "self_hosted",
       name: options.applicationName,
       domain: options.domain,
-      // One application (one `aud`) covers both hostnames. `domain` stays the
-      // workers.dev hostname so an existing application updates in place.
+      // One application (one `aud`) covers both hostnames. Changing `domain`
+      // updates the application in place (same id and `aud`).
       destinations: options.extraDomain
         ? [
             { type: "public", uri: options.domain },

@@ -306,8 +306,11 @@ const resolveSelfHostAccess = (
         applicationId: "SelfHostAccess",
         policyName: `open-seo ${stage} self-host users`,
         applicationName: `open-seo ${stage}`,
-        domain: `${workerName(stage)}.${subdomain}`,
-        extraDomain: customDomain || undefined,
+        // The primary domain is where Access sends users back after login
+        // (`/cdn-cgi/access/authorized`), so it must be a live hostname. With
+        // workers.dev off, a custom domain is the only one (Rick, #infra
+        // 1c6027a9, 2026-11-30: login 404'd on the dead workers.dev host).
+        domain: customDomain || `${workerName(stage)}.${subdomain}`,
         emails: allowedEmails,
         managedOAuth: true,
       });
