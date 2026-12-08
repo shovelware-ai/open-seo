@@ -80,8 +80,8 @@ overrides:
   brace-expansion: "^5.0.12"
   # GHSA-737v-mqg7-c878 — waiting on better-auth
   defu: "^6.1.5"
-  # GHSA-p98j-92pf-mc4p plus earlier XSS advisories — waiting on posthog-js
-  dompurify: "^3.4.17"
+  # GHSA-hrxw-jjj6-2g2j, GHSA-p98j-92pf-mc4p plus earlier XSS advisories — waiting on posthog-js
+  dompurify: "^3.5.0"
   # GHSA-v2hh-gcrm-f6hx, GHSA-7p8r-x3mc-p8w7, GHSA-4c8g-83qw-93j6 — waiting on @modelcontextprotocol/sdk
   fast-uri: "^3.1.9"
   # 9 advisories incl. GHSA-88fw-hqm2-52qc (CORS) — waiting on @modelcontextprotocol/sdk
