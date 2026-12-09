@@ -131,10 +131,18 @@ overrides:
   # GHSA-g3hv-75wg-m249 — @ts-morph/common 0.27 (via shadcn) and just-bash 3
   # (via @cloudflare/think, in the Worker) ask minimatch ^10; 11 keeps the
   # same minimatch()/Minimatch API they import.
-  "@ts-morph/common>minimatch": "^11.0.1"
-  "just-bash>minimatch": "^11.0.1"
+  "@ts-morph/common>minimatch": "^11.0.10"
+  "just-bash>minimatch": "^11.0.10"
   # GHSA-68fv-2mgg-jv7q — via @tailwindcss/vite > @tailwindcss/node (build time)
   source-map-js: "^1.2.2"
+  # GHSA cross-spawn (Dependabot #124 critical, #126, #127) — via everyapp > execa
+  # (build/dev CLI). 7.1.2 keeps the 7.x API.
+  cross-spawn: "^7.1.2"
+  # Dependabot #125 — miniflare / @cloudflare/vite-plugin / @libsql pin ws 8.21.0.
+  "ws@8": "^8.23.0"
+  # GHSA-qmhq-mh7j-xr7c (critical), GHSA-77w5-j825-v4qm — better-auth's optional
+  # mongodb peer (auto-installed, unused by the Worker) resolved to 7.2.0.
+  mongodb: "^7.9.1"
 
 # LOCAL PATCH (shovelware): passes a Worker's `keepBindings` prop to
 # Cloudflare's `keep_bindings`, so KEEP_WORKER_SECRETS deploys keep the
