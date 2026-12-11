@@ -7,17 +7,7 @@
   "props": {
     "type": "self_hosted",
     "name": "open-seo selfhost",
-    "domain": "open-seo-selfhost.rickbushell.workers.dev",
-    "destinations": [
-      {
-        "type": "public",
-        "uri": "open-seo-selfhost.rickbushell.workers.dev"
-      },
-      {
-        "type": "public",
-        "uri": "openseo.shovelware.ai"
-      }
-    ],
+    "domain": "openseo.shovelware.ai",
     "policies": [
       "b919d269-7f85-4416-82ff-404253de9373"
     ],
@@ -33,20 +23,30 @@
   "attr": {
     "applicationId": "009119b5-7911-4807-9042-85f98d5e118d",
     "aud": "190e8f7e3ba5086468a83f16de809a6c05fdffeff2581fe2aea565c0d8c89895",
-    "domain": "open-seo-selfhost.rickbushell.workers.dev",
+    "domain": "openseo.shovelware.ai",
     "destinations": [
-      {
-        "type": "public",
-        "uri": "open-seo-selfhost.rickbushell.workers.dev"
-      },
       {
         "type": "public",
         "uri": "openseo.shovelware.ai"
       }
     ],
+    "oauthConfiguration": {
+      "enabled": true,
+      "dynamicClientRegistration": {
+        "enabled": true,
+        "allowedUris": [
+          "https://claude.ai/api/mcp/auth_callback",
+          "https://claude.com/api/mcp/auth_callback"
+        ],
+        "allowAnyOnLocalhost": true,
+        "allowAnyOnLoopback": true
+      }
+    },
     "type": "self_hosted",
     "name": "open-seo selfhost",
-    "accountId": "746424b0824acf068ebb001539d8ef65"
+    "accountId": "746424b0824acf068ebb001539d8ef65",
+    "createdAt": "2026-09-05T16:30:58Z",
+    "updatedAt": "2026-11-30T13:01:52Z"
   },
   "bindings": [],
   "providerVersion": 0,

@@ -69,11 +69,11 @@
     "routes": [],
     "crons": [],
     "tailConsumers": [],
-    "versionId": "e51a0c92-bbd6-4c34-9cb8-75939960a986",
-    "deploymentId": "4abc8acb-bd46-436e-b224-c7250ccebce0",
+    "versionId": "7fd90a04-7b0a-4991-b3db-480f7d7ba29a",
+    "deploymentId": "0a6cd76d-95b3-4b79-87e4-75e7c1ee5991",
     "secretNames": [],
     "hash": {
-      "bundle": "378fac85bcd70897af25db4f6dda38f6b5cbcebfc8aca4b7ed5e8219319801cb",
+      "bundle": "3add488d55c7b709b3d87d28da61d4b4bc422dad7fbb521b88e1475da912223c",
       "metadata": "cb352ada0d28622267fc4daec75f7afd635d5c99208e942ee0d4b89d5f3a94d5"
     }
   },
