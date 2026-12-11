@@ -1,5 +1,13 @@
 minimumReleaseAge: 11520
 minimumReleaseAgeExclude:
+  # TEMPORARY (remove after 2026-12-19): Playwright 1.66.0 (published
+  # 2026-12-10) ships Chromium 160; 1.65.1's Chromium 159.0.8154.6 is below
+  # Stable 159.0.8154.59 and our browser-patch deadline (7 days) beats the
+  # 8-day window (sw-tv472, Rick in Buzz #infra 2026-12-11). SLSA provenance
+  # checked on all three. Exact versions only.
+  - "@playwright/test@1.66.0"
+  - "playwright@1.66.0"
+  - "playwright-core@1.66.0"
   # TEMPORARY (remove after 2026-11-28): disposable-email-domains-js 2.3.0,
   # published 2026-11-20, carries the current list of throwaway mail domains
   # that hosted sign-up refuses; the newest release old enough is from
