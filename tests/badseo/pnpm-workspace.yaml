@@ -23,6 +23,10 @@ minimumReleaseAgeExclude:
 
 # Security floors for transitive dependencies; keep compatible majors.
 overrides:
+  # node-semver ReDoS in range parsing, GHSA-rfgr-cjwv-66j6 (build tooling:
+  # @babel/core, sharp, node-abi, conf). Floors inside each major (dex, 2026-12-18).
+  "semver@6": "^6.3.2"
+  "semver@7": "^7.8.6"
   "@babel/core": "^7.29.6"
   browserslist: "^4.28.7"
   baseline-browser-mapping: "^2.11.0"
