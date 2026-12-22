@@ -41,6 +41,7 @@
       "secret_text"
     ],
     "env": {
+      "SERP_PROVIDER": "",
       "BYPASS_EMAIL_VERIFICATION": "",
       "GOOGLE_CLIENT_ID": "670091443806-p4d3cosevlvurf0l9bpklkab0fctoogr.apps.googleusercontent.com",
       "OPENAI_SIWC_CLIENT_ID": "",
@@ -52,9 +53,11 @@
       "LOOPS_TRANSACTIONAL_INVITATION_ID": "",
       "LOOPS_PRODUCT_UPDATES_LIST_ID": "",
       "LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID": "",
+      "LOOPS_WEEKLY_REPORT_EVENT_NAME": "",
       "POSTHOG_PUBLIC_KEY": "",
       "POSTHOG_HOST": "",
       "POSTHOG_PROJECT_ID": "",
+      "POSTHOG_API_HOST": "",
       "TURNSTILE_SITE_KEY": "",
       "TRUSTPILOT_BUSINESS_UNIT_ID": "",
       "TRUSTPILOT_BUSINESS_USER_ID": "",
@@ -84,11 +87,11 @@
         "routes": [],
         "crons": [],
         "tailConsumers": [],
-        "versionId": "7fd90a04-7b0a-4991-b3db-480f7d7ba29a",
-        "deploymentId": "0a6cd76d-95b3-4b79-87e4-75e7c1ee5991",
+        "versionId": "2ae725f4-89d6-4a49-aa5d-b84bfded4052",
+        "deploymentId": "afba7f35-48bb-4e3b-bab5-9372e52ad755",
         "secretNames": [],
         "hash": {
-          "bundle": "3add488d55c7b709b3d87d28da61d4b4bc422dad7fbb521b88e1475da912223c",
+          "bundle": "d9888c3ca8c4df0acd355d4ed5d0ccecb162888d98b37c8781855d294411cf81",
           "metadata": "cb352ada0d28622267fc4daec75f7afd635d5c99208e942ee0d4b89d5f3a94d5"
         }
       },
@@ -163,6 +166,11 @@
         "kind": "Cloudflare.Workflow",
         "name": "local-rank-workflow-selfhost",
         "className": "LocalRankWorkflow"
+      },
+      "WEEKLY_REPORT_WORKFLOW": {
+        "kind": "Cloudflare.Workflow",
+        "name": "weekly-report-workflow-selfhost",
+        "className": "WeeklyReportWorkflow"
       }
     },
     "isExternal": true
@@ -196,13 +204,13 @@
       "*/5 * * * *"
     ],
     "tailConsumers": [],
-    "versionId": "ae891b0c-9965-4450-bbf3-3ccbb43e8265",
-    "deploymentId": "6dc20401-5068-4882-9e62-5f579238e42e",
+    "versionId": "9e285106-1be1-497d-a2bf-c971e4f464db",
+    "deploymentId": "275121fd-26f7-4b03-9c46-825720ee6242",
     "secretNames": [],
     "hash": {
-      "assets": "1fc1aa48765ded65f3a4812d6bb682e15bafca5ccd6f7416f785b6c451cf728e",
-      "bundle": "afa03ebf759ee0d3de82675c2a5670751ca7fde9d7b0a6cd0fe6912bd31a51b6",
-      "metadata": "d7b8a5a3177e39705e40efdb62a01ec70cdfc1d0934c7c636bafe3b64c6b3a5c"
+      "assets": "00f786a0f63ebd9ce4b56f8f595723f6634265b3a0ef8f1f2e970f050dd7b6d9",
+      "bundle": "d5c1b6eea281c93cc0077f7d801a72685bdab0eb5ecd7e84e2bb2da021730502",
+      "metadata": "bfea2efc84bd64dbe76b573cf5f0993c74c74882e7480feeab006dc0e401141f"
     }
   },
   "providerVersion": 0,
@@ -450,6 +458,18 @@
       }
     },
     {
+      "sid": "LOOPS_WEEKLY_REPORT_EVENT_NAME",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "LOOPS_WEEKLY_REPORT_EVENT_NAME",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
       "sid": "MCP_RATE_LIMIT",
       "data": {
         "bindings": [
@@ -550,6 +570,18 @@
       }
     },
     {
+      "sid": "POSTHOG_API_HOST",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "POSTHOG_API_HOST",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
       "sid": "POSTHOG_HOST",
       "data": {
         "bindings": [
@@ -639,6 +671,18 @@
       }
     },
     {
+      "sid": "SERP_PROVIDER",
+      "data": {
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "SERP_PROVIDER",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
       "sid": "SITE_AUDIT_WORKFLOW",
       "data": {
         "bindings": [
@@ -711,12 +755,26 @@
           }
         ]
       }
+    },
+    {
+      "sid": "WEEKLY_REPORT_WORKFLOW",
+      "data": {
+        "bindings": [
+          {
+            "type": "workflow",
+            "name": "WEEKLY_REPORT_WORKFLOW",
+            "workflowName": "open-seo-selfhost-weeklyreportworkflow-0829eaa5",
+            "className": "WeeklyReportWorkflow"
+          }
+        ]
+      }
     }
   ],
   "downstream": [
     "rank-check-workflow-selfhost",
     "ai-visibility-workflow-selfhost",
-    "local-rank-workflow-selfhost"
+    "local-rank-workflow-selfhost",
+    "weekly-report-workflow-selfhost"
   ],
   "removalPolicy": "destroy",
   "providerMode": "live"
