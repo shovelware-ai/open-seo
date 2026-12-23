@@ -82,7 +82,7 @@ overrides:
   # GHSA-v2hh-gcrm-f6hx, GHSA-7p8r-x3mc-p8w7, GHSA-4c8g-83qw-93j6 — waiting on @modelcontextprotocol/sdk
   fast-uri: "^3.1.9"
   # 9 advisories incl. GHSA-88fw-hqm2-52qc (CORS) — waiting on @modelcontextprotocol/sdk
-  hono: "^4.13.16"
+  hono: "^4.13.26"
   # GHSA-mwp4-54f8-5fhr plus September 2026 subnet/classification fixes
   ip-address: "^10.7.6"
   # GHSA-5p4m-2wfm-xmqj — waiting on @tanstack/start-plugin-core
