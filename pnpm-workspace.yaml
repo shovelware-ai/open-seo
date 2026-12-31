@@ -146,6 +146,10 @@ overrides:
 # secrets managed in Cloudflare (deploy/alchemy/alchemy.run.ts).
 patchedDependencies:
   "@alchemy.run/cloudflare@2.0.0-beta.85": patches/@alchemy.run__cloudflare@2.0.0-beta.85.patch
+  # A cancelled Worker request can strand a pending entry or manifest load
+  # for every later request. Cache completed values only. Drop once we ship
+  # the upstream fix for https://github.com/TanStack/router/issues/8951.
+  "@tanstack/start-server-core@1.169.39": patches/@tanstack__start-server-core@1.169.39.patch
 
 # Build scripts pnpm may run on install; it skips every other package's and
 # warns "Ignored build scripts". esbuild and workerd fetch their binaries.

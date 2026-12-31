@@ -24,6 +24,7 @@ const {
   listCompetitors: vi.fn(),
   listKeywords: vi.fn(),
 }));
+vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("ai", async (importOriginal) => ({
   NoObjectGeneratedError: (await importOriginal<typeof Ai>())
     .NoObjectGeneratedError,
@@ -32,6 +33,8 @@ vi.mock("ai", async (importOriginal) => ({
   stepCountIs: vi.fn(),
   tool: (value: unknown) => value,
 }));
+vi.mock("@/server/lib/dataforseo", () => ({}));
+vi.mock("@/server/lib/cloro/metered", () => ({}));
 vi.mock("@/server/lib/scrape", () => ({ readSite }));
 vi.mock("@/server/lib/dataforseo/serp", () => ({ fetchLiveSerp: search }));
 vi.mock("@/server/lib/openrouter", () => ({

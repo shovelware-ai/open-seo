@@ -12,7 +12,10 @@ import {
 } from "@/serverFunctions/account-deletion";
 import { formatDeletionDate } from "@/shared/account-deletion";
 import { Btn, ConfirmAction, GlassDialog } from "@/client/components/optic";
+import { DeleteAccountAlert } from "./DeleteAccountAlert";
 import { Note, Row, Section } from "./optic/layout";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 type Status = Awaited<ReturnType<typeof getAccountDeletionStatus>>;
 
@@ -26,12 +29,14 @@ function blockerText(blocker: Status["blockers"][number]) {
 
 function billingText(charge: Status["billingToStop"][number]) {
   const stops = [
-    charge.renewingPlan ? "cancel its paid plan" : null,
-    charge.autoReload ? "turn off auto-reload" : null,
-  ]
-    .filter(Boolean)
-    .join(" and ");
-  return `“${charge.organizationName}”: we'll ${stops}.`;
+    ...(charge.pastDue
+      ? ["end its unpaid plan now", "stop retrying the payment"]
+      : charge.renews
+        ? ["cancel its paid plan"]
+        : []),
+    ...(charge.autoReload ? ["turn off auto-reload"] : []),
+  ];
+  return `“${charge.organizationName}”: we'll ${new Intl.ListFormat("en").format(stops)}.`;
 }
 
 function deletionErrorMessage(error: unknown) {
@@ -48,7 +53,10 @@ function deletionErrorMessage(error: unknown) {
 }
 
 export function DeleteAccountSettings() {
-  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState<"alert" | "confirm" | null>(null);
+  const { data: session } = useSession();
+  const email = session?.user.email ?? "";
+  const close = () => setStep(null);
   const statusQuery = useQuery({
     queryKey: ["accountDeletionStatus"],
     queryFn: () => getAccountDeletionStatus(),
@@ -67,28 +75,45 @@ export function DeleteAccountSettings() {
           variant="danger"
           size="sm"
           disabled={!status}
-          onClick={() => setOpen(true)}
+          onClick={() => setStep("alert")}
         >
           Delete account
         </Btn>
       </Row>
 
-      {open && status ? (
+      {step && status ? (
         status.blockers.length > 0 ? (
-          <BlockedDialog status={status} onClose={() => setOpen(false)} />
+          <BlockedDialog status={status} onClose={close} />
+        ) : step === "alert" ? (
+          <DeleteAccountAlert
+            email={email}
+            projects={status.projects}
+            deletionDate={formatDeletionDate(
+              new Date(
+                Date.now() + status.deletionDelayDays * DAY_MS,
+              ).toISOString(),
+            )}
+            onClose={close}
+            onContinue={() => setStep("confirm")}
+          />
         ) : !status.signedInRecently ? (
           <ConfirmAction
-            tone="default"
-            title="Sign in again to continue"
+            title="Sign in again to delete your account"
             confirmLabel="Sign out"
-            onClose={() => setOpen(false)}
+            onClose={close}
             onConfirm={() => signOutAndRedirect()}
           >
-            For your security, sign out and sign back in before deleting your
-            account.
+            <p>
+              We need to check it&apos;s really you before we delete your entire
+              account and all its projects.
+            </p>
+            <p>
+              Sign out, sign back in, then click Delete account on this page
+              again within 15 minutes.
+            </p>
           </ConfirmAction>
         ) : (
-          <DeleteAccountDialog status={status} onClose={() => setOpen(false)} />
+          <DeleteAccountDialog status={status} email={email} onClose={close} />
         )
       ) : null}
     </Section>
@@ -123,14 +148,14 @@ function BlockedDialog({
 
 function DeleteAccountDialog({
   status,
+  email,
   onClose,
 }: {
   status: Status;
+  email: string;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
-  const { data: session } = useSession();
-  const email = session?.user.email ?? "";
 
   const mutation = useMutation({
     mutationFn: (confirmEmail: string) =>
@@ -173,16 +198,18 @@ function DeleteAccountDialog({
               ))}
             </ul>
             <p>
-              A canceled plan doesn&apos;t renew, and you keep its credits until
-              the deletion date.
+              A canceled plan doesn&apos;t renew, and you keep the credits you
+              paid for until the deletion date.
             </p>
           </Note>
         ) : null
       }
     >
       You&apos;ll be signed out now, and any paid plan and auto-reload on the
-      workspaces deleted with your account are canceled. This can&apos;t be
-      undone after the deletion date.
+      workspaces deleted with your account are canceled.{" "}
+      {status.canKeepAccount
+        ? "To undo this before the deletion date, sign in and click Keep my account."
+        : "This can't be undone after the deletion date."}
     </ConfirmAction>
   );
 }

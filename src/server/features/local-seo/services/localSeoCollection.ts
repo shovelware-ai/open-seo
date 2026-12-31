@@ -5,6 +5,7 @@ import {
 } from "@/server/lib/dataforseo";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { AppError, describeError } from "@/server/lib/errors";
+import { unpaidMapsListings } from "@/server/lib/local-serp-results";
 import {
   buildLocalGrid,
   isLocalScanActive,
@@ -27,8 +28,7 @@ const resultSchema = z.object({
   cid: z.string().nullish(),
   place_id: z.string().nullish(),
   address: z.string().nullish(),
-  rank_absolute: z.number().int().positive().nullish(),
-  rank_group: z.number().int().positive().nullish(),
+  rank: z.number().int().positive(),
   rating: z
     .object({
       value: z.number().nullish(),
@@ -89,7 +89,7 @@ function localPointSearch(
   keyword: string,
   point: { latitude: number; longitude: number },
 ) {
-  const zoom = localGridZoom(tracker.spacingKm, tracker.latitude);
+  const zoom = localGridZoom(tracker, tracker.latitude);
   return {
     keyword,
     locationCoordinate: `${point.latitude},${point.longitude},${zoom}z`,
@@ -213,7 +213,7 @@ export async function postLocalQueuedBatch(
   if (points.length === 0) {
     return { status: "ok", tasks: [], rejectedPointIds: [] };
   }
-  const zoom = localGridZoom(tracker.spacingKm, tracker.latitude);
+  const zoom = localGridZoom(tracker, tracker.latitude);
   let posted;
   try {
     posted = await createDataforseoClient(customer).serp.localRankCheckTaskPost(
@@ -254,8 +254,13 @@ export async function postLocalQueuedBatch(
  */
 export async function collectLocalQueuedRound(
   tracker: LocalTrackerRow,
-  pending: LocalPendingTask[],
+  tasks: LocalPendingTask[],
 ): Promise<LocalPendingTask[]> {
+  // A timed-out step can already have committed individual points.
+  const pendingIds = await repo.getPendingPointIds(
+    tasks.map((task) => task.pointId),
+  );
+  const pending = tasks.filter((task) => pendingIds.has(task.pointId));
   const remaining: LocalPendingTask[] = [];
   for (let offset = 0; offset < pending.length; offset += COLLECT_WAVE_SIZE) {
     const wave = pending.slice(offset, offset + COLLECT_WAVE_SIZE);
@@ -312,9 +317,9 @@ async function savePointResults(
   point: Pick<LocalPointRow, "id" | "scanId">,
   items: Record<string, unknown>[],
 ) {
-  const parsedRows = items.map((item, index) => {
+  const parsedRows = unpaidMapsListings(items).map((item) => {
     const row = resultSchema.parse(item);
-    const rank = row.rank_absolute ?? row.rank_group ?? index + 1;
+    const { rank } = row;
     const identity = row.cid
       ? `cid:${row.cid}`
       : row.place_id
@@ -348,7 +353,7 @@ async function savePointResults(
     rows,
     rows.map((row) => ({ businessId: row.id, rank: row.rank })),
     target?.rank ?? null,
-    items.length,
+    parsedRows.length,
   );
 }
 

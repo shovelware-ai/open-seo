@@ -1,3 +1,4 @@
+import { ResearchProgress } from "@/client/features/projects/WebsiteResearchProgress";
 import { useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChatCenteredTextIcon, PlusIcon } from "@phosphor-icons/react";
@@ -8,22 +9,33 @@ import {
   PageFrame,
   Panel,
   SelectionDock,
+  Spinner,
 } from "@/client/components/optic";
 import { exportRows } from "@/client/lib/exportRows";
+import { paidSearchOptions } from "@/client/lib/paidSearchOptions";
 import { researchAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
 import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
-import type {
-  AiResearchedPrompt,
-  AiTrackerState,
+import {
+  PromptResearchStage,
+  trackedPromptTexts,
+  type AiPromptResearchResult,
+  type AiResearchedPrompt,
+  type AiTrackerState,
 } from "@/shared/ai-visibility";
 import { useWidth } from "./marks";
 import { ResearchRow, Th } from "./ResearchRow";
 import { TopicField } from "./TopicField";
 import { TrackerPatchReview } from "./TrackerPatchReview";
-import { AiLoadFailed, aiVisibilityKey } from "./shared";
+import { AiLoadFailed, AiLoading, aiVisibilityKey } from "./shared";
 
 /** Which optional columns fit; narrow panels keep the prompt and your brand. */
 export type ResearchColumns = { site: boolean; sources: boolean };
+
+const researchSteps = {
+  [PromptResearchStage.Researching]: "Researching prompts for your topic",
+  [PromptResearchStage.Collecting]: "Collecting AI answers",
+  [PromptResearchStage.Reviewing]: "Reviewing citations",
+};
 
 function tracksFor(columns: ResearchColumns) {
   return [
@@ -39,7 +51,7 @@ function tracksFor(columns: ResearchColumns) {
 }
 
 /**
- * The questions people ask AI about one keyword, most asked first, with
+ * Generated questions for a topic, most relevant first, with
  * whether ChatGPT's answer named or cited you. Select prompts to track them.
  */
 export function PromptResearchKeyword({
@@ -70,22 +82,34 @@ export function PromptResearchKeyword({
     prompts: string[];
     topic: string;
   } | null>(null);
-  // The tracked prompts refresh tracked flags after any tracker edit. The
-  // server reuses its cached provider response, so this costs no extra credits.
+  // Tracker edits must not start a new paid query or retry a failed one.
   const research = useQuery({
-    queryKey: [
-      ...aiVisibilityKey(projectId),
-      "research",
-      keyword,
-      state.prompts.filter((prompt) => !prompt.archived).map(({ id }) => id),
-    ],
-    queryFn: () =>
-      researchAiVisibilityPrompts({ data: { projectId, keyword } }),
-    retry: false,
-    staleTime: 60 * 60 * 1000,
-    refetchOnWindowFocus: false,
+    queryKey: [...aiVisibilityKey(projectId), "research", keyword],
+    queryFn: ({ client, queryKey }) => {
+      const previous = client.getQueryData<AiPromptResearchResult>(queryKey);
+      return researchAiVisibilityPrompts({
+        data: {
+          projectId,
+          keyword,
+          poll:
+            previous?.running &&
+            client.getQueryState(queryKey)?.status !== "error",
+        },
+      });
+    },
+    refetchInterval: (query) =>
+      query.state.status === "success" && query.state.data?.running
+        ? Math.max(1, Math.min(5000, query.state.data.remainingMs ?? 5000))
+        : false,
+    ...paidSearchOptions(true),
+    staleTime: (query) =>
+      query.state.data?.partial ? 15 * 60 * 1000 : 60 * 60 * 1000,
   });
-  const prompts = research.data?.prompts ?? [];
+  const tracked = trackedPromptTexts(state.prompts);
+  const prompts = (research.data?.prompts ?? []).map((prompt) => ({
+    ...prompt,
+    tracked: tracked.has(normalizeAiSuggestion(prompt.text)),
+  }));
   const selectable = prompts.filter((prompt) => !prompt.tracked);
   // Table order, so the review lists prompts as the user sees them.
   const chosen = selectable
@@ -114,35 +138,34 @@ export function PromptResearchKeyword({
   const trackedCount = prompts.length - selectable.length;
 
   let body: ReactNode;
-  if (research.isPending)
+  if (research.isPending) body = <AiLoading label="Loading prompts" />;
+  else if (
+    research.isSuccess &&
+    research.data.stage === PromptResearchStage.Queued
+  )
     body = (
-      <>
-        <p className="o-sr o-load-sr" role="status">
-          Finding the questions people ask about “{keyword}”
-        </p>
-        <div
-          className="o-tbl o-skeleton av-rtbl"
-          aria-hidden
-          style={cssVars({ "--cols": tracks })}
-        >
-          {[64, 52, 70, 46, 58, 66, 40, 60].map((ghost, index) => (
-            <div key={index} className="o-row">
-              <span className="o-cell o-cb">
-                <span className="o-ghost" style={{ width: 16, height: 16 }} />
-              </span>
-              <span className="o-cell">
-                <span className="o-ghost" style={{ width: `${ghost}%` }} />
-              </span>
-            </div>
-          ))}
-        </div>
-      </>
+      <ResearchProgress
+        current={0}
+        steps={["Waiting to start"]}
+        note="Research takes up to a minute once it starts."
+      />
     );
-  else if (research.isError)
+  else if (research.data?.running && !prompts.length && !research.isError)
+    body = (
+      <ResearchProgress
+        current={Object.keys(researchSteps).indexOf(
+          research.data?.stage ?? PromptResearchStage.Researching,
+        )}
+        note="This can take up to a minute."
+        steps={Object.values(researchSteps)}
+      />
+    );
+  else if (research.isError && !prompts.length)
     body = (
       <div className="av-divider">
         <AiLoadFailed
           title="This research didn't go through"
+          retryAfterTopUp
           error={research.error}
           retry={() => void research.refetch()}
           retrying={research.isFetching}
@@ -156,7 +179,7 @@ export function PromptResearchKeyword({
           <ChatCenteredTextIcon aria-hidden />
         </span>
         <h3>No prompts found for “{keyword}”</h3>
-        <p>Try a shorter, broader term.</p>
+        <p>Try describing the topic another way.</p>
       </div>
     );
   else
@@ -202,7 +225,7 @@ export function PromptResearchKeyword({
               columns={columns}
               key={prompt.text}
               prompt={prompt}
-              checked={selected.has(prompt.text)}
+              checked={chosen.includes(prompt.text)}
               onCheck={(on) => toggle(prompt.text, on)}
               expanded={expanded === prompt.text}
               onToggle={() =>
@@ -245,7 +268,7 @@ export function PromptResearchKeyword({
           <header className="o-res-head">
             <h2 className="o-panel-title" id="av-research-title">
               Questions about “{keyword}”
-              {research.data ? (
+              {prompts.length > 0 ? (
                 <span className="o-count">{prompts.length}</span>
               ) : null}
             </h2>
@@ -284,6 +307,32 @@ export function PromptResearchKeyword({
               </>
             ) : null}
           </header>
+          {research.isError && prompts.length > 0 && (
+            <AiLoadFailed
+              title="Couldn’t refresh the remaining answers"
+              retryAfterTopUp
+              error={research.error}
+              retry={() => void research.refetch()}
+              retrying={research.isFetching}
+            />
+          )}
+          {!research.isError &&
+            research.data?.running &&
+            prompts.length > 0 && (
+              <p
+                role="status"
+                className="flex items-center gap-2 px-5 py-3 text-sm text-muted-foreground"
+              >
+                <Spinner />
+                Collecting more prompts
+              </p>
+            )}
+          {research.data?.partial && (
+            <p className="px-5 py-3 text-sm text-muted-foreground">
+              Some prompts returned no cited answer. Showing the results
+              available.
+            </p>
+          )}
           <div ref={boxRef}>{body}</div>
         </Panel>
       </PageFrame>

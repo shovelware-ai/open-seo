@@ -27,6 +27,47 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+type ToolOutcome = {
+  success: boolean;
+  errorCode?: string;
+  seedCount?: number;
+  failedSeedCount?: number;
+  partialSeedCount?: number;
+};
+
+function structuredOutcome(
+  toolName: string,
+  result: Record<string, unknown> | undefined,
+): ToolOutcome {
+  if (result?.status === "error" || result?.ok === false) {
+    const code =
+      result.status === "error" && isRecord(result.error)
+        ? result.error.code
+        : undefined;
+    const reason = result.ok === false ? result.reason : undefined;
+    const errorCode = typeof code === "string" ? code : reason;
+    return {
+      success: false,
+      errorCode: typeof errorCode === "string" ? errorCode : undefined,
+    };
+  }
+  // A seed can succeed with one source missing, or fail outright. Send
+  // counts only, never the seed text or provider errors.
+  if (toolName === "research_keywords" && Array.isArray(result?.results)) {
+    const seeds = result.results.filter(isRecord);
+    const failed = seeds.filter((seed) => seed.ok === false).length;
+    const success = failed < seeds.length;
+    return {
+      success,
+      errorCode: success ? undefined : "ALL_SEEDS_FAILED",
+      seedCount: seeds.length,
+      failedSeedCount: failed,
+      partialSeedCount: seeds.filter((seed) => seed.partial === true).length,
+    };
+  }
+  return { success: true };
+}
+
 function formatValidationIssues(error: z.ZodError) {
   return error.issues
     .map((issue) => `${issue.path.join(".") || "root"}: ${issue.message}`)
@@ -37,9 +78,7 @@ function formatValidationIssues(error: z.ZodError) {
 function captureMcpToolCall(
   toolName: string,
   context: ToolContext,
-  outcome: {
-    success: boolean;
-    errorCode?: string;
+  outcome: ToolOutcome & {
     durationMs?: number;
     projectId?: string;
     rowCount?: number;
@@ -47,7 +86,7 @@ function captureMcpToolCall(
     invalidFields?: string[];
   },
 ) {
-  waitUntil(incrementSelfHostMcpToolCallCount());
+  if (!context.auth.source) waitUntil(incrementSelfHostMcpToolCallCount());
 
   const auth = context.auth;
   waitUntil(
@@ -60,10 +99,13 @@ function captureMcpToolCall(
         success: outcome.success,
         error_code: outcome.errorCode,
         client_id: auth.clientId,
-        source: "mcp_client",
+        source: auth.source ?? "mcp_client",
         duration_ms: outcome.durationMs,
         project_id: outcome.projectId,
         row_count: outcome.rowCount,
+        seed_count: outcome.seedCount,
+        failed_seed_count: outcome.failedSeedCount,
+        partial_seed_count: outcome.partialSeedCount,
         quota_remaining: outcome.quotaRemaining,
         invalid_fields: outcome.invalidFields,
       },
@@ -172,27 +214,14 @@ export function instrumentMcpToolHandler<TArgs>(
       const structured = isRecord(result.structuredContent)
         ? result.structuredContent
         : undefined;
-      const returnedFailure =
-        structured?.status === "error" || structured?.ok === false;
-      const returnedError =
-        structured?.status === "error" && isRecord(structured.error)
-          ? structured.error.code
-          : undefined;
-      const returnedReason =
-        structured?.ok === false ? structured.reason : undefined;
+      const outcome = structuredOutcome(toolName, structured);
       const meta = isRecord(structured?.meta) ? structured.meta : undefined;
       const quota = isRecord(structured?.quota) ? structured.quota : undefined;
       const tokensPerDay = isRecord(quota?.tokensPerDay)
         ? quota.tokensPerDay
         : undefined;
-      const returnedFailureCode =
-        typeof returnedError === "string"
-          ? returnedError
-          : typeof returnedReason === "string"
-            ? returnedReason
-            : undefined;
       const succeeded =
-        !result.isError && !outputValidationFailed && !returnedFailure;
+        !result.isError && !outputValidationFailed && outcome.success;
       captureMcpToolCall(
         toolName,
         context,
@@ -203,8 +232,8 @@ export function instrumentMcpToolHandler<TArgs>(
               durationMs: Math.round(performance.now() - startedAt),
             }
           : {
+              ...outcome,
               success: succeeded,
-              errorCode: returnedFailureCode,
               durationMs: Math.round(performance.now() - startedAt),
               projectId:
                 typeof meta?.projectId === "string"
@@ -262,6 +291,28 @@ export function instrumentMcpToolHandler<TArgs>(
 // provider outage or an unknown area gets the same note as per-item tool
 // errors; every other error passes through unchanged.
 function agentFacingError(error: unknown, appError: AppError | null): unknown {
+  // Keep provider diagnostics in server logs and out of tool responses.
+  if (appError?.code === "MOZ_CURSOR_EXPIRED")
+    return new Error(
+      "The cursor expired. Restart the lookup without a cursor.",
+    );
+  if (appError?.code === "MOZ_AUTH_FAILED")
+    return new Error(
+      "Link data is unavailable. Check the provider credentials.",
+    );
+  if (appError?.code === "MOZ_QUOTA_EXHAUSTED")
+    return new Error(
+      "The monthly link data quota is exhausted. Wait for the reset or start a new lookup with provider dataforseo.",
+    );
+  if (appError?.details?.provider === "moz") {
+    if (appError.code === "RATE_LIMITED")
+      return new Error("Too many link requests. Try again in a few minutes.");
+    if (appError.code === "VALIDATION_ERROR")
+      return new Error(
+        "The provider could not complete this lookup. Check the target and scope.",
+      );
+    return new Error("The link data provider could not complete this lookup.");
+  }
   if (
     appError?.code === "UPSTREAM_UNAVAILABLE" ||
     appError?.code === "UNKNOWN_LOCATION"

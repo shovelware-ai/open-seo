@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { Ga4MeasurementHealthService } from "@/server/features/ga4/services/Ga4MeasurementHealthService";
 import { OVERVIEW_METRICS } from "@/server/features/ga4/services/Ga4ReportDefinitions";
+import type { Ga4DataTruncationReason } from "@/server/lib/ga4Client";
 import { Ga4OrganicOverviewService } from "@/server/features/ga4/services/Ga4OrganicOverviewService";
 import {
   GSC_API_DISABLED_MESSAGE,
@@ -328,13 +329,11 @@ function comparisonSection(comparison: Ga4ReportResult["comparison"]): string {
         value: (row) => row.dimensions[dimension],
       }),
     ),
-    ...comparison.metrics.map(
-      (metric): McpTableColumn<Ga4ComparisonRow> => ({
-        header: metric,
-        value: (row) => row.metrics[metric],
-        format: deltaCell,
-      }),
-    ),
+    ...comparison.metrics.map((metric): McpTableColumn<Ga4ComparisonRow> => ({
+      header: metric,
+      value: (row) => row.metrics[metric],
+      format: deltaCell,
+    })),
   ];
   return section(
     `Compared with ${range.startDate} through ${range.endDate} (current vs previous${truncated})`,
@@ -386,11 +385,39 @@ function endDateClampNote(result: {
     : "";
 }
 
+function truncationNote(reasons: Ga4DataTruncationReason[]) {
+  // The overview's totals and trend can carry the same warning.
+  const notes = new Set<string>();
+  for (const reason of reasons) {
+    const ranges = reason.dataTruncationDateRanges
+      ?.map(({ startDate, endDate }) => `${startDate} through ${endDate}`)
+      .join(", ");
+    const dates = ranges
+      ? ` for ${ranges}`
+      : reason.dataTruncationDate
+        ? ` before ${reason.dataTruncationDate}`
+        : "";
+    const explanation = reason.dataTruncationMessage
+      ? `. ${formatMcpCell(reason.dataTruncationMessage)}`
+      : reason.dataTruncationType
+        ? ` (${formatMcpCell(reason.dataTruncationType)}).`
+        : ".";
+    notes.add(` Google omitted data${dates}${explanation}`);
+  }
+  return [...notes].join("");
+}
+
 function reportText(label: string, result: Ga4ReportResult) {
   const range = result.request.resolvedDateRange;
-  const limited = result.reportMetadata.hasLimitedData
-    ? " Google marked this report as limited; inspect reportMetadata."
-    : "";
+  const omitted = truncationNote([
+    ...result.reportMetadata.dataTruncationReasons,
+    ...(result.comparison?.reportMetadata.previous.dataTruncationReasons ?? []),
+  ]);
+  const limited =
+    omitted ||
+    (result.reportMetadata.hasLimitedData
+      ? " Google marked this report as limited; inspect reportMetadata."
+      : "");
   const paginate = result.pageInfo.hasMore
     ? " More rows are available; call again with offset to page through them."
     : "";
@@ -409,12 +436,10 @@ function trendSection(result: Ga4OverviewResult): string {
   const dimension = weekly ? "yearWeek" : "date";
   const columns: McpTableColumn<Ga4TrendRow>[] = [
     { header: dimension, value: (row) => row[dimension] },
-    ...OVERVIEW_METRICS.map(
-      (metric): McpTableColumn<Ga4TrendRow> => ({
-        header: metric,
-        value: (row) => row[metric],
-      }),
-    ),
+    ...OVERVIEW_METRICS.map((metric): McpTableColumn<Ga4TrendRow> => ({
+      header: metric,
+      value: (row) => row[metric],
+    })),
   ];
   return section(
     weekly ? "Weekly trend" : "Daily trend",
@@ -429,7 +454,10 @@ function overviewText(result: Ga4OverviewResult) {
   const trendTruncated = result.warnings.includes("trend_truncated")
     ? ` The trend was cut at ${result.trend.length} rows; use trend=weekly or a shorter date range for the full series.`
     : "";
-  const summary = `Organic overview for ${range.startDate} through ${range.endDate}, compared with ${previousRange.startDate} through ${previousRange.endDate}.${endDateClampNote(result)}${trendTruncated}`;
+  const reasons = result.reportMetadata.reports.flatMap(
+    (report) => report.dataTruncationReasons,
+  );
+  const summary = `Organic overview for ${range.startDate} through ${range.endDate}, compared with ${previousRange.startDate} through ${previousRange.endDate}.${endDateClampNote(result)}${truncationNote(reasons)}${trendTruncated}`;
   if (!result.current) {
     return `${summary} No Organic Search rows for this date range.`;
   }
@@ -452,7 +480,7 @@ function overviewText(result: Ga4OverviewResult) {
       ? (previousSessions - sessions) / previousSessions
       : 0;
   const dropHint =
-    sessionDrop >= 0.2
+    reasons.length === 0 && sessionDrop >= 0.2
       ? `\nOrganic sessions fell ${Math.round(sessionDrop * 100)}% from the previous period. Call get_analytics_organic_landing_pages with each period's startDate and endDate to find the pages that lost them.`
       : "";
   return `${summary}\n${totals}${dropHint}${diagnosticsSection(result.diagnostics)}${trendSection(result)}`;
@@ -711,12 +739,10 @@ function providerOverviewText(result: ProviderOverviewResult) {
     [
       bucket,
       ...Object.keys(result.trend[0] ?? {}).filter((key) => key !== bucket),
-    ].map(
-      (key): McpTableColumn<ProviderOverviewResult["trend"][number]> => ({
-        header: key,
-        value: (row) => row[key],
-      }),
-    ),
+    ].map((key): McpTableColumn<ProviderOverviewResult["trend"][number]> => ({
+      header: key,
+      value: (row) => row[key],
+    })),
   );
   return `${summary}${definitionNote(result.definition)}\n${totals}${trend}`;
 }
@@ -974,15 +1000,15 @@ export const getAnalyticsConversionsTool = {
  * only, so agents and saved prompts that still call that name keep working.
  * Input, output and behavior are the renamed tool's.
  */
-export function underOldName<T extends { name: string; config: object }>(
-  tool: T,
-  oldName: string,
-): T {
+export function underOldName<
+  T extends { name: string; config: { title: string } },
+>(tool: T, oldName: string): T {
   return {
     ...tool,
     name: oldName,
     config: {
       ...tool.config,
+      title: `${tool.config.title} (legacy)`,
       description: `The older name for ${tool.name}, with the same input and output. Call ${tool.name} instead.`,
     },
   };
