@@ -1,4 +1,5 @@
 import type { ServerContext } from "@modelcontextprotocol/server";
+import type { ReportChoice } from "@/types/schemas/reportRuns";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { resolveClientLabel } from "@/server/mcp/client-label";
@@ -27,10 +28,13 @@ export type ToolAuthContext = {
   // into `created_by`; nothing authorizes, filters or bills on it. Always set
   // on the MCP path.
   clientLabel?: string;
+  source?: "agent";
 };
 
 export type ToolContext = {
   auth: ToolAuthContext;
+  /** Only the in-app generator can supply the editor's validated choices. */
+  reportChoice?: ReportChoice;
 };
 
 export const MCP_AUTH_CONTEXT_PROP = "openSeoAuth";

@@ -12,10 +12,18 @@ EMPTY_SHA256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 node /opt/standalone/configure.mjs
 # Nginx's site config ships in this image, so the Compose file needs no files
 # beside it (platforms such as Coolify and Portainer take the file alone).
+# Use the network's DNS server for service names. Docker and Podman use
+# different addresses, and nginx requires brackets around IPv6 addresses.
+resolver=$(awk '$1 == "nameserver" { print ($2 ~ /:/ ? "[" $2 "]" : $2); exit }' /etc/resolv.conf)
+[ -n "$resolver" ] || { echo 'No DNS resolver found for nginx' >&2; exit 1; }
+printf 'resolver %s valid=5s;\n' "$resolver" | install -m 0644 /dev/stdin /web-config/resolver.inc
 install -m 0644 /opt/standalone/nginx.conf /web-config/default.conf
 ready=0
 for attempt in $(seq 1 90); do
-  if curl -fsS --aws-sigv4 "aws:amz:${AWS_REGION}:s3" --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" -H "x-amz-content-sha256: $EMPTY_SHA256" -I "$S3_ENDPOINT/$CELLD_BUCKET" >/dev/null 2>&1; then ready=1; break; fi
+  # See run.sh: keys go to curl on stdin, never in its arguments.
+  if printf '%s:%s' "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY" |
+    sed 's/[\\"]/\\&/g; s/^/user = "/; s/$/"/' |
+    curl --config - -fsS --aws-sigv4 "aws:amz:${AWS_REGION}:s3" -H "x-amz-content-sha256: $EMPTY_SHA256" -I "$S3_ENDPOINT/$CELLD_BUCKET" >/dev/null 2>&1; then ready=1; break; fi
   sleep 1
 done
 [ "$ready" = 1 ] || { echo 'Runtime did not start' >&2; exit 1; }

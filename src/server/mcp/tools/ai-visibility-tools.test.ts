@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   authorize: vi.fn(),
   service: {
     getTracker: vi.fn(),
+    researchPrompts: vi.fn(),
     saveTracker: vi.fn(),
     estimateCost: vi.fn(),
     setSchedule: vi.fn(),
@@ -59,6 +60,7 @@ const run = {
   createdAt: "2026-09-05T00:00:00Z",
   completedAt: null,
   pollAfterSeconds: 30,
+  failureNotice: null,
 };
 beforeEach(() => {
   mocks.authorize.mockResolvedValue({ id: projectId, domain: "example.com" });
@@ -128,6 +130,24 @@ describe("AI visibility assistant tools", () => {
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(mocks.service.getTracker).not.toHaveBeenCalled();
   });
+  it("tells text and structured clients to keep polling queued research", async () => {
+    const keyword = "coffee grinders";
+    mocks.service.researchPrompts.mockResolvedValueOnce({
+      keyword,
+      running: true,
+      stage: "queued",
+      prompts: [],
+      partial: false,
+    });
+    const result = await definitions.researchAiVisibilityPromptsTool.handler(
+      { projectId, keyword, poll: true },
+      context,
+    );
+    expect(result.structuredContent).toMatchObject({
+      data: { running: true, stage: "queued" },
+    });
+    expect(textContent(result)).toContain("queued. Repeat with poll=true");
+  });
   it("reads existing progress once without starting another check", async () => {
     const result = await definitions.getAiVisibilityRunTool.handler(
       { projectId, runId },
@@ -186,7 +206,7 @@ describe("AI visibility assistant tools", () => {
     mocks.service.saveTracker.mockRejectedValue(
       new AiVisibilityError(
         "PROMPT_LIMIT",
-        "Tracking supports up to 300 unarchived prompts per project. Archive unused prompts first.",
+        "This project would have 1001 unarchived prompts.",
       ),
     );
     const result = await definitions.saveAiVisibilityTrackerTool.handler(

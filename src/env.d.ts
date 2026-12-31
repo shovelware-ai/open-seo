@@ -12,6 +12,18 @@ declare namespace Cloudflare {
     // blocked, and the only renderer on Docker.
     CONTEXT_API_KEY?: string;
     OAUTH_KV: KVNamespace;
+    // Hosted rank checks and scheduled AI visibility share a consumer pool.
+    // oxlint-disable-next-line typescript-eslint/consistent-type-imports
+    SCHEDULED_CLORO?: Queue<import("./server/lib/cloro/scheduled").CloroJob>;
+    CLORO_SLOTS?: DurableObjectNamespace<
+      // oxlint-disable-next-line typescript-eslint/consistent-type-imports
+      import("./server/lib/cloro/CloroSlots").CloroSlots
+    >;
+
+    AGENT_TURN: DurableObjectNamespace<
+      // oxlint-disable-next-line typescript-eslint/consistent-type-imports
+      import("./server/features/agent/AgentTurn").AgentTurn
+    >;
 
     // Legacy transcripts can only be erased.
     SAM_CHAT: DurableObjectNamespace<
@@ -79,6 +91,11 @@ declare namespace Cloudflare {
     // Where the public keys come from. Only set in local testing; defaults to
     // https://api.stripe.com.
     STRIPE_PROJECTS_API_BASE_URL?: string;
+    // Our staff's site (hosted only; src/server/features/staff). The address,
+    // and the audience tag of the Cloudflare Access application in front of it.
+    // Also needs TEAM_DOMAIN.
+    STAFF_HOST?: string;
+    STAFF_ACCESS_AUD?: string;
     DATABASE_PROVIDER?: "d1" | "postgres";
     HYPERDRIVE?: {
       connectionString: string;
@@ -92,9 +109,7 @@ declare namespace Cloudflare {
     OPENAI_SIWC_CLIENT_ID?: string;
     OPENAI_SIWC_CLIENT_SECRET?: string;
     LOOPS_API_KEY?: string;
-    LOOPS_TRANSACTIONAL_VERIFY_EMAIL_ID?: string;
-    LOOPS_TRANSACTIONAL_RESET_PASSWORD_ID?: string;
-    LOOPS_TRANSACTIONAL_INVITATION_ID?: string;
+    TRANSACTIONAL_EMAIL?: SendEmail;
     // Loops mailing list for product-update emails (hosted only). Unset skips
     // the list sync with a warning.
     LOOPS_PRODUCT_UPDATES_LIST_ID?: string;
@@ -107,12 +122,10 @@ declare namespace Cloudflare {
     // unless both are set.
     META_PIXEL_ID?: string;
     META_CONVERSIONS_API_TOKEN?: string;
-    // Self-serve account deletion (hosted only): the Loops template that
-    // confirms the request, and a PostHog personal API key (person read and
-    // write) with its project ID to delete the person's analytics.
+    // Self-serve account deletion uses a PostHog personal API key with person
+    // read and write access and a project ID to delete the person’s analytics.
     // POSTHOG_API_HOST is PostHog's app host (e.g. https://eu.posthog.com),
     // read only when POSTHOG_HOST is a reverse proxy; unset means US cloud.
-    LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID?: string;
     // The weekly Search Console report (hosted only). Unset sends nothing.
     LOOPS_WEEKLY_REPORT_EVENT_NAME?: string;
     // Loops webhook signing secret (`whsec_...`, hosted only). Unset rejects
@@ -131,16 +144,20 @@ declare namespace Cloudflare {
     DATAFORSEO_API_KEY: string;
     // Alternative to DATAFORSEO_API_KEY: buy DataForSEO calls through treg.to.
     TREG_API_TOKEN?: string;
-    // Optional cloro.dev API key for Google organic SERP data. Hosted prod
-    // gates traffic via Flagship (`cloro-serp-traffic-percent`); self-hosted
-    // opts in with SERP_PROVIDER=cloro.
+    // Hosted production uses Flagship. Other deployments opt in separately.
     CLORO_API_KEY?: string;
-    // Optional SERP provider override outside hosted production ("dataforseo" | "cloro").
     SERP_PROVIDER?: "dataforseo" | "cloro";
+    AI_VISIBILITY_PROVIDER?: "dataforseo" | "cloro";
     LOCAL_RANK_WORKFLOW: Workflow<
       Parameters<
         // oxlint-disable-next-line typescript-eslint/consistent-type-imports -- preserve ambient Env augmentation
         import("./server").LocalRankWorkflow["run"]
+      >[0]["payload"]
+    >;
+    SEARCH_NOTIFICATIONS_WORKFLOW: Workflow<
+      Parameters<
+        // oxlint-disable-next-line typescript-eslint/consistent-type-imports -- preserve ambient Env augmentation
+        import("./server").SearchNotificationsWorkflow["run"]
       >[0]["payload"]
     >;
     WEEKLY_REPORT_WORKFLOW?: Workflow<
@@ -150,17 +167,10 @@ declare namespace Cloudflare {
       >[0]["payload"]
     >;
     AI_VISIBILITY_WORKFLOW: Workflow<
-      (
-        | { runId: string }
-        | { setupProjectId: string; runSeededTracking?: boolean }
-      ) & {
-        customer: {
-          organizationId: string;
-          userId: string;
-          userEmail: string;
-          projectId?: string;
-        };
-      }
+      Parameters<
+        // oxlint-disable-next-line typescript-eslint/consistent-type-imports -- preserve ambient Env augmentation
+        import("./server").AiVisibilityWorkflow["run"]
+      >[0]["payload"]
     >;
 
     // OpenRouter API key for website research and AI visibility.
@@ -169,6 +179,7 @@ declare namespace Cloudflare {
     OPENROUTER_BASE_URL?: string;
     // Optional OpenRouter model slug override (defaults in openrouter.ts).
     OPENROUTER_MODEL?: string;
+    AGENT_MODEL?: string;
   }
 }
 

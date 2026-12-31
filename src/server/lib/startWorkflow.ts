@@ -9,22 +9,23 @@ const RETRY_DELAYS_MS = [500, 2_000];
  * error, and the job would otherwise fail the moment it was asked for. A
  * refused create whose instance exists all the same went through and only
  * its reply was lost, so that instance counts as started rather than being
- * created twice. The last failure is thrown for the caller to roll back on.
+ * created twice. Only a confirmed create returns true, since another caller
+ * could have started the active instance. Throw if every attempt fails.
  */
 export async function startWorkflow<P>(
   workflow: Workflow<P>,
   options: WorkflowInstanceCreateOptions<P> & { id: string },
   label: string,
-): Promise<void> {
+): Promise<boolean> {
   for (let attempt = 0; ; attempt++) {
     try {
       await workflow.create(options);
-      return;
+      return true;
     } catch (error) {
       console.warn(
         `[workflow] ${label} ${options.id} create attempt ${attempt + 1} failed: ${describeError(error)}`,
       );
-      if (await instanceExists(workflow, options.id)) return;
+      if (await instanceExists(workflow, options.id)) return false;
       const delay = RETRY_DELAYS_MS[attempt];
       if (delay === undefined) throw error;
       await new Promise((resolve) => setTimeout(resolve, delay));
@@ -65,7 +66,11 @@ export async function readWorkflowStatus<P>(
     return await (await workflow.get(id)).status();
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return /not[ _]?found/i.test(message) ? "missing" : null;
+    // Cloudflare reports instance.not_found. Docker's celld uses WORKFLOW_ERROR.
+    return /not[ _]?found/i.test(message) ||
+      message.includes("WORKFLOW_ERROR: instance does not exist")
+      ? "missing"
+      : null;
   }
 }
 

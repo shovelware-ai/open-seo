@@ -10,6 +10,7 @@ import {
   authRedirectSearchSchema,
   useAuthPageState,
 } from "@/client/features/auth/AuthPage";
+import { KeepAccountCard } from "@/client/features/auth/KeepAccountCard";
 import { signUpStatusQueryOptions } from "@/client/features/auth/signUpStatus";
 import { useSocialAuth } from "@/client/features/auth/useSocialAuth";
 import { getFormError } from "@/client/lib/forms";
@@ -20,7 +21,9 @@ import {
   getVerifyEmailSearch,
   toAuthCallbackURL,
 } from "@/lib/auth-redirect";
+import { ACCOUNT_DELETION_KEEPABLE_ERROR } from "@/shared/account-deletion";
 import { asksForChatGptSignIn } from "@/shared/chatgpt-sign-in";
+import { signupSourceSchema } from "@/shared/signup-source";
 import { z } from "zod";
 import { pageHead } from "@/client/lib/pageHead";
 
@@ -33,7 +36,7 @@ const CHATGPT_AUTO_STARTED_KEY = "chatgpt-sign-in-auto-started";
 
 export const Route = createFileRoute("/_auth/sign-in")({
   head: () => pageHead("Sign in"),
-  validateSearch: authRedirectSearchSchema,
+  validateSearch: authRedirectSearchSchema.extend(signupSourceSchema.shape),
   component: SignInPage,
 });
 
@@ -48,14 +51,18 @@ function SignInPage() {
     chatGptEnabled,
   } = useAuthPageState(search.redirect);
   const [showEmailForm, setShowEmailForm] = useState(false);
+  // Set when the account waits to be deleted and can still be kept: what the
+  // server said about it.
+  const [deletionNotice, setDeletionNotice] = useState<string | null>(null);
   // The standalone Docker edition has accounts but no Google sign-in and no
   // emailed password reset: go straight to the email form. Accounts come from
   // invitations, and a fresh installation has nobody to sign in, so its first
   // visitor is sent to create the admin account instead.
   const emailOnly = isBetterAuthMode && !isHostedMode;
   const emailFormVisible = showEmailForm || emailOnly;
-  const google = useSocialAuth("google", { redirectTo });
-  const chatGpt = useSocialAuth("chatgpt", { redirectTo });
+  const signupSource = signupSourceSchema.parse(search);
+  const google = useSocialAuth("google", { redirectTo, signupSource });
+  const chatGpt = useSocialAuth("chatgpt", { redirectTo, signupSource });
   // Someone who chose "Continue with ChatGPT" in ChatGPT's connect window has
   // already picked how to sign in, so start it without another click. Once
   // per connection: coming back here (the browser's back button) shows the
@@ -131,6 +138,11 @@ function SignInPage() {
           return;
         }
 
+        if (result.error.code === ACCOUNT_DELETION_KEEPABLE_ERROR) {
+          setDeletionNotice(result.error.message ?? "");
+          return;
+        }
+
         formApi.setErrorMap({
           onSubmit: {
             form: result.error.message || "We couldn't sign you in.",
@@ -147,6 +159,15 @@ function SignInPage() {
       }
     },
   });
+
+  if (deletionNotice !== null) {
+    return (
+      <KeepAccountCard
+        description={deletionNotice}
+        onSignIn={() => setDeletionNotice(null)}
+      />
+    );
+  }
 
   return (
     <AuthPageCard
@@ -173,7 +194,7 @@ function SignInPage() {
             {showEmailForm ? (
               <Link
                 to="/sign-up"
-                search={getSignInSearch(redirectTo)}
+                search={{ ...getSignInSearch(redirectTo), ...signupSource }}
                 className="o-auth-link"
               >
                 Create account
@@ -184,7 +205,7 @@ function SignInPage() {
                 New to OpenSEO?{" "}
                 <Link
                   to="/sign-up"
-                  search={getSignInSearch(redirectTo)}
+                  search={{ ...getSignInSearch(redirectTo), ...signupSource }}
                   className="o-auth-link"
                 >
                   Create an account

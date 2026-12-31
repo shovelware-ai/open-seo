@@ -5,7 +5,12 @@ import {
   localValue,
   isFunction,
 } from "./ast.mjs";
-import { billingImports, clientImports, databaseImports } from "./imports.mjs";
+import {
+  billingImports,
+  clientImports,
+  databaseImports,
+  staffImports,
+} from "./imports.mjs";
 import { projectQueryKey } from "./project-query-key.mjs";
 
 function banMethod(name, message) {
@@ -147,8 +152,14 @@ const serverContext = {
           if (method === "handler") break;
           next = next.parent.parent;
         }
-        const project = guards.has("requireProjectContext");
-        if (!project && !guards.has("requireAuthenticatedContext")) {
+        const project =
+          guards.has("requireProjectContext") ||
+          guards.has("requireProjectRead");
+        if (
+          !project &&
+          !guards.has("requireAuthenticatedContext") &&
+          !guards.has("requireAuthenticatedRead")
+        ) {
           context.report({
             node,
             message:
@@ -171,6 +182,7 @@ export default {
     "database-imports": databaseImports,
     "billing-imports": billingImports,
     "client-imports": clientImports,
+    "staff-imports": staffImports,
     "no-direct-batch": banMethod(
       "batch",
       "Use runBatch from @/db/runBatch. Only D1 supports batch().",

@@ -1,13 +1,25 @@
 import { env } from "cloudflare:workers";
+import { firstBy } from "remeda";
 import { getAuth } from "@/lib/auth";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { setOrganizationAutoReload } from "@/server/billing/auto-reload";
 import { readAutoReload } from "@/server/billing/auto-reload-status";
 import { autumn } from "@/server/billing/autumn";
-import { sendAccountDeletionScheduledEmail } from "@/server/email/loops";
+import { errorBodyIncludes } from "@/server/billing/autumnErrors";
+import {
+  hasTransactionalEmail,
+  sendAccountDeletionScheduledEmail,
+} from "@/server/email/transactional";
 import { AppError, describeError } from "@/server/lib/errors";
-import { formatDeletionDate } from "@/shared/account-deletion";
-import { AUTUMN_PAID_PLAN_FEATURE_ID } from "@/shared/billing";
+import {
+  ACCOUNT_DELETION_ANALYTICS_ID,
+  DELETION_DELAY_MS,
+  formatDeletionDate,
+} from "@/shared/account-deletion";
+import {
+  AUTUMN_PAID_PLAN_FEATURE_ID,
+  AUTUMN_SEO_DATA_TOP_UP_PLAN_ID,
+} from "@/shared/billing";
 import { runAfterResponse } from "@/server/lib/background";
 import { captureServerError, captureServerEvent } from "@/server/lib/posthog";
 import { AccountDeletionRepository } from "./AccountDeletionRepository";
@@ -21,9 +33,6 @@ import {
 } from "./vendors";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** How long a request waits before the account is erased. GDPR allows one
- *  month to act on an erasure request; this leaves room for failed runs. */
-const DELETION_DELAY_MS = 14 * DAY_MS;
 /** The request needs a sign-in this recent, so a session left open on a
  *  shared or stolen device can't delete the account on its own. */
 const FRESH_SIGN_IN_MS = 15 * 60 * 1000;
@@ -33,11 +42,6 @@ const OVERDUE_AFTER_MS = 3 * DAY_MS;
  *  the rest wait for the next day. */
 const RUN_TIME_BUDGET_MS = 5 * 60 * 1000;
 const RUN_BATCH_LIMIT = 50;
-
-// Analytics events about deletions use one fixed distinct id: the person's
-// own PostHog record and events are deleted with the account, which would
-// take these counts with them.
-const ANALYTICS_DISTINCT_ID = "account-deletion";
 
 /** They own a workspace other people still use. */
 type Blocker = {
@@ -83,44 +87,119 @@ function findBlockers(organizations: Organization[]) {
 
 /**
  * Billing on the workspaces that go with the account that would keep
- * charging the card during the waiting period: a paid plan that renews, and
- * auto-reload. The request stops both; the page says so before the click.
+ * charging the card during the waiting period: a paid plan that renews, a
+ * failed renewal that Stripe retries, and auto-reload. The request stops all
+ * three; the page says so before the click.
  */
-async function findBillingToStop(organizations: Organization[]) {
-  const charges = [];
+async function findBilling(organizations: Organization[]) {
+  const billing = [];
   for (const organization of organizations.filter(isSolo)) {
     const customer = await getAutumnCustomer(organization.id);
     if (!customer) continue;
     // Every workspace has a free-plan subscription; only the paid plan
     // renews.
     const paidPlanId = customer.flags[AUTUMN_PAID_PLAN_FEATURE_ID]?.planId;
-    const renewingPlan = customer.subscriptions.find(
-      (subscription) =>
-        subscription.planId === paidPlanId && !subscription.canceledAt,
+    const paidPlans = customer.subscriptions.filter(
+      (subscription) => subscription.planId === paidPlanId,
     );
-    const autoReload = readAutoReload(customer)?.enabled ?? false;
-    if (renewingPlan || autoReload) {
-      charges.push({
-        organization,
-        renewingPlanId: renewingPlan?.planId ?? null,
-        autoReload,
-      });
-    }
+    billing.push({
+      organization,
+      paidPlanId: paidPlans[0]?.planId,
+      renews: paidPlans.some((plan) => !plan.canceledAt),
+      // Canceled or not: a failed renewal is retried either way.
+      pastDue: paidPlans.some((plan) => plan.pastDue),
+      autoReload: readAutoReload(customer)?.enabled ?? false,
+    });
   }
-  return charges;
+  return billing;
 }
 
-/** Cancels the plan at the end of its period, so the credits it paid for
- *  last until then, and turns auto-reload off. */
+/** Reported instead of thrown: the deletion goes ahead, and support voids the
+ *  invoice by hand. */
+async function reportVoidFailure(error: unknown, organizationId: string) {
+  console.error(
+    `account-deletion: voiding invoices of ${organizationId} failed: ${describeError(error)}`,
+  );
+  await runAfterResponse(
+    captureServerError(error, {
+      source: "account_deletion_billing",
+      customer_id: organizationId,
+    }),
+  );
+}
+
+/**
+ * Voids the workspace's unpaid plan invoices, so Stripe stops retrying the
+ * card. Voiding moves no money, and Autumn refuses it for a paid invoice.
+ * Returns whether the plan's latest period is unpaid.
+ */
+async function voidUnpaidPlanInvoices(
+  organizationId: string,
+  paidPlanId: string | undefined,
+) {
+  let invoices;
+  try {
+    const { list } = await autumn.invoices.list({
+      customerId: organizationId,
+      // Not drafts: Stripe hasn't tried to charge those yet.
+      status: ["open", "paid", "uncollectible", "void"],
+      limit: 1000,
+    });
+    invoices = list.filter((invoice) =>
+      invoice.planIds.some(
+        (planId) => planId !== AUTUMN_SEO_DATA_TOP_UP_PLAN_ID,
+      ),
+    );
+  } catch (error) {
+    await reportVoidFailure(error, organizationId);
+    return false;
+  }
+
+  for (const invoice of invoices) {
+    if (invoice.status !== "open") continue;
+    try {
+      await autumn.invoices.void({ invoiceId: invoice.id });
+    } catch (error) {
+      if (errorBodyIncludes(error, "is paid")) {
+        // Since it was listed. Nothing left to stop.
+        invoice.status = "paid";
+      } else {
+        await reportVoidFailure(error, organizationId);
+      }
+    }
+  }
+
+  const latest = firstBy(
+    invoices.filter(
+      (invoice) => paidPlanId && invoice.planIds.includes(paidPlanId),
+    ),
+    [(invoice) => invoice.createdAt, "desc"],
+  );
+  return latest !== undefined && latest.status !== "paid";
+}
+
+/** Voids unpaid plan invoices, cancels the plan and turns auto-reload off. */
 async function stopBilling(
   userId: string,
-  charges: Awaited<ReturnType<typeof findBillingToStop>>,
+  billing: Awaited<ReturnType<typeof findBilling>>,
 ) {
-  for (const { organization, renewingPlanId, autoReload } of charges) {
-    if (renewingPlanId) {
+  for (const { organization, paidPlanId, renews, autoReload } of billing) {
+    const unpaid = await voidUnpaidPlanInvoices(organization.id, paidPlanId);
+    if (paidPlanId && unpaid) {
+      // A void clears "past due", which would leave a month nobody paid for
+      // running, credits included, for anyone who then keeps the account. So
+      // the plan ends now. "none": no refund or credit for an unpaid month.
       await autumn.billing.update({
         customerId: organization.id,
-        planId: renewingPlanId,
+        planId: paidPlanId,
+        cancelAction: "cancel_immediately",
+        prorationBehavior: "none",
+      });
+    } else if (paidPlanId && renews) {
+      // At the end of its period, so the credits it paid for last until then.
+      await autumn.billing.update({
+        customerId: organization.id,
+        planId: paidPlanId,
         cancelAction: "cancel_end_of_cycle",
       });
     }
@@ -148,24 +227,28 @@ async function getStatus(input: { userId: string; headers: Headers }) {
   const signedInAt = await getSignedInAt(input.headers);
   return {
     blockers: findBlockers(organizations),
-    billingToStop: (await findBillingToStop(organizations)).map(
-      ({ organization, renewingPlanId, autoReload }) => ({
-        organizationName: organization.name,
-        renewingPlan: renewingPlanId !== null,
-        autoReload,
-      }),
+    // Named in the alert, so nobody takes this for deleting one project.
+    projects: await AccountDeletionRepository.listProjects(
+      organizations.filter(isSolo).map((organization) => organization.id),
     ),
+    billingToStop: (await findBilling(organizations))
+      .filter(
+        ({ renews, pastDue, autoReload }) => renews || pastDue || autoReload,
+      )
+      .map(({ organization, renews, pastDue, autoReload }) => ({
+        organizationName: organization.name,
+        renews,
+        pastDue,
+        autoReload,
+      })),
     signedInRecently:
       signedInAt !== null && Date.now() - signedInAt < FRESH_SIGN_IN_MS,
     deletionDelayDays: DELETION_DELAY_MS / DAY_MS,
+    canKeepAccount: hasTransactionalEmail(),
   };
 }
 
-/**
- * Schedules the account for deletion and signs it out everywhere. Sign-in
- * stays blocked until the cron erases it; support can cancel by deleting the
- * request row.
- */
+/** The button on the settings page: typed email and a fresh sign-in first. */
 async function requestDeletion(input: {
   userId: string;
   userEmail: string;
@@ -181,6 +264,16 @@ async function requestDeletion(input: {
   if (signedInAt === null || Date.now() - signedInAt >= FRESH_SIGN_IN_MS) {
     throw new AppError("FORBIDDEN", "Account deletion needs a fresh sign-in");
   }
+  return scheduleDeletion(input);
+}
+
+/**
+ * Schedules the account for deletion and signs it out everywhere. Sign-in
+ * stays blocked until the cron erases it, the person clicks "Keep my account"
+ * (keepAccountPlugin.ts), or support restores it. The caller has made sure
+ * that the person wants this.
+ */
+async function scheduleDeletion(input: { userId: string; userEmail: string }) {
   if (await AccountDeletionRepository.getRequest(input.userId)) {
     throw new AppError("CONFLICT", "Account deletion already requested");
   }
@@ -188,11 +281,24 @@ async function requestDeletion(input: {
     input.userId,
   );
   if (findBlockers(organizations).length > 0) {
-    throw new AppError("VALIDATION_ERROR", "Account deletion is blocked");
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "The account owns a workspace that has other members",
+    );
   }
   const soloOrganizations = organizations.filter(isSolo);
-  // Before the request is written: if Autumn refuses, nothing is scheduled.
-  await stopBilling(input.userId, await findBillingToStop(organizations));
+  // Before the request is written: if Autumn or KV fails, nothing is scheduled
+  // and the person can try again. Only a failed void doesn't stop it.
+  await stopBilling(input.userId, await findBilling(organizations));
+  // MCP OAuth grants live in KV, outside the batch that ends the sessions and
+  // API keys. Include historical grants from before guest retirement.
+  const grantOwnerIds = [
+    input.userId,
+    ...(await GuestAccountRepository.listClaimedGuestUserIds(input.userId)),
+  ];
+  for (const ownerId of grantOwnerIds) {
+    await deleteOauthGrants(env.OAUTH_KV, ownerId);
+  }
 
   const now = Date.now();
   const deleteAfter = new Date(now + DELETION_DELAY_MS).toISOString();
@@ -202,15 +308,6 @@ async function requestDeletion(input: {
     deleteAfter,
     soloOrganizationIds: soloOrganizations.map((org) => org.id),
   });
-  // MCP OAuth grants live in KV, outside the batch that ended the sessions
-  // and API keys. Include historical grants from before guest retirement.
-  const grantOwnerIds = [
-    input.userId,
-    ...(await GuestAccountRepository.listClaimedGuestUserIds(input.userId)),
-  ];
-  for (const ownerId of grantOwnerIds) {
-    await deleteOauthGrants(env.OAUTH_KV, ownerId);
-  }
 
   // The account is already scheduled; a failed email must not undo that or
   // show the user an error, so it sends after the response and reports errors.
@@ -225,7 +322,7 @@ async function requestDeletion(input: {
   );
   await runAfterResponse(
     captureServerEvent({
-      distinctId: ANALYTICS_DISTINCT_ID,
+      distinctId: ACCOUNT_DELETION_ANALYTICS_ID,
       event: "account_deletion:requested",
       organizationId: null,
     }),
@@ -294,7 +391,7 @@ async function runDueDeletions() {
       await eraseAccount(userId);
       erased += 1;
       await captureServerEvent({
-        distinctId: ANALYTICS_DISTINCT_ID,
+        distinctId: ACCOUNT_DELETION_ANALYTICS_ID,
         event: "account_deletion:completed",
         organizationId: null,
       });
@@ -330,5 +427,6 @@ async function runDueDeletions() {
 export const AccountDeletionService = {
   getStatus,
   requestDeletion,
+  scheduleDeletion,
   runDueDeletions,
 };

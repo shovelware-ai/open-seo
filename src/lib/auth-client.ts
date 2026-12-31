@@ -2,6 +2,7 @@ import { createAuthClient } from "better-auth/react";
 import { apiKeyClient } from "@better-auth/api-key/client";
 import {
   inferAdditionalFields,
+  lastLoginMethodClient,
   organizationClient,
 } from "better-auth/client/plugins";
 import { clearKeywordResultCache } from "@/client/features/keywords/keywordResultCache";
@@ -20,6 +21,7 @@ export const authClient = createAuthClient({
     // disagrees with the server.
     organizationClient({ ac: orgAccessControl, roles: orgRoles }),
     inferAdditionalFields({ user: userAdditionalFields }),
+    lastLoginMethodClient(),
   ],
 });
 
